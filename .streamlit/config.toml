@@ -1,0 +1,24 @@
+[theme]
+primaryColor = "#1b7f4b"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f6f3"
+textColor = "#1f2933"
+# Bangla digits come from NMDigits (clear shapes); all other letters from Hind Siliguri.
+font = "NMDigits, Hind Siliguri:https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap, sans-serif"
+
+[[theme.fontFaces]]
+family = "NMDigits"
+url = "app/static/nm-digits.ttf"
+weight = "100 900"
+unicodeRange = "U+09E6-09EF, U+09F3"
+
+[server]
+runOnSave = false
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+

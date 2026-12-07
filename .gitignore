@@ -1,0 +1,5 @@
+.streamlit/secrets.toml
+demo_data/
+__pycache__/
+*.pyc
+*.json

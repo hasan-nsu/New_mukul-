@@ -1,0 +1,4 @@
+nm-digits.ttf contains only the Bangla digits and the taka sign from
+Noto Sans Bengali, Copyright 2025 The Noto Project Authors
+(https://github.com/notofonts/bengali), licensed under the SIL Open Font
+License 1.1: https://openfontlicense.org
