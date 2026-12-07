@@ -108,12 +108,17 @@ compare the two at closing.
 | **আরিফ** | Main shop only, today only |
 | **শাকিব** | Shakib's shop only, today only |
 
-**Pages:** 🧾 দিনের বিল · 👥 ক্রেতা ও বাকি · 📦 স্টক ইন (নতুন স্টক + স্টকের খাতা) · ⚠️ পেমেন্ট সমস্যা · 📦 পণ্য ও স্টক · 🌙 দিন শেষ · (admin) 📊 ড্যাশবোর্ড · ⚙️ অ্যাডমিন
+**Pages:** 🧾 দিনের বিল · 👥 ক্রেতা ও বাকি · 📦 স্টক ইন (নতুন স্টক + স্টকের খাতা) · ⚠️ পেমেন্ট সমস্যা · 📦 পণ্য ও স্টক · 🌙 দিন শেষ · (admin) 📋 হিসাবের খাতা · 📊 ড্যাশবোর্ড · ⚙️ অ্যাডমিন
 
 **The day bill.** All sales of the day go into one bill. Each item is saved to Google Sheets the
 moment it is added or changed (the "খসড়া নিজে থেকেই রাখা হচ্ছে" badge), so nothing is lost if the
 page closes. In the evening, **দিনের বিল সেভ করুন** locks the day: after that only Matin can change
 those items. Anyone can still turn ⚠ off when a payment problem is solved.
+
+**📋 হিসাবের খাতা (Matin only).** Pick any date to see every sale or every stock-in of that day.
+Change quantity, price/cost, ⚠ or notes, delete an item, or add something that was forgotten that day.
+Stock, khatas, payment issues, closing and dashboard all follow automatically. Every change is in the
+change log. The স্টক ইন page also has a date box, so anyone can enter yesterday's stock.
 
 **⚠ = not paid / payment problem.** The item still counts as a sale, but its amount is a due until
 ⚠ is turned off. For a regular buyer it is part of their khata. Turning ⚠ off on any page

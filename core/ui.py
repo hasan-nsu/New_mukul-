@@ -419,7 +419,7 @@ def product_buttons(c: sv.Ctx, on_pick, key="pb", height=520):
 # --------------------------------------------------------------------------
 def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, issue: bool,
              cost: float, editable: bool, on_qty, on_price, on_note, on_issue, on_remove,
-             show_issue=True, price_label=None, check_low=True):
+             show_issue=True, price_label=None, check_low=True, sub: str = ""):
     """Draws one item line. Callbacks receive the new value."""
     css = []
     low = check_low and cost > 0 and sv.num(price_v) > 0 and sv.num(price_v) < cost
@@ -436,7 +436,8 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
     with st.container(border=True, key=f"line_{lid}"):
         a, b, cbtn, d = st.columns([6, 2, 0.8, 0.8], vertical_alignment="center")
         who_html = (" " + tag(who)) if who and who != sv.NORMAL else ""
-        a.markdown(f"{badge(cat)} <span class='nm-title'>{title}</span>{who_html}", unsafe_allow_html=True)
+        sub_html = f" <span class='nm-muted'>· {sub}</span>" if sub else ""
+        a.markdown(f"{badge(cat)} <span class='nm-title'>{title}</span>{who_html}{sub_html}", unsafe_allow_html=True)
         b.markdown(f"<div style='text-align:right;font-weight:700;font-size:1.1rem'>{money(sv.num(qty_v) * sv.num(price_v))}</div>",
                    unsafe_allow_html=True)
         if show_issue:

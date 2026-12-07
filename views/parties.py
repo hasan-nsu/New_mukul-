@@ -260,8 +260,14 @@ def _stock_in(c):
             ui.product_buttons(c, add, key="pbuy", height=600)
     with right:
         with st.container(border=True):
-            st.markdown(f"### {t('নতুন স্টক', 'New stock')} <span class='nm-muted'>— {ui.date_label(sv.today())}</span>",
-                        unsafe_allow_html=True)
+            from datetime import date as _date
+            hh1, hh2 = st.columns([2, 1.3], vertical_alignment="center")
+            hh1.markdown(f"### {t('নতুন স্টক', 'New stock')}")
+            sdate = hh2.date_input(t("তারিখ", "Date"), value=_date.fromisoformat(sv.today()), key="si_date",
+                                   max_value=_date.fromisoformat(sv.today()), label_visibility="collapsed").isoformat()
+            if sdate != sv.today():
+                st.warning(t(f"⚠ এই স্টক {ui.date_label(sdate, with_day=True)} তারিখে সেভ হবে (আগের দিনের)।",
+                             f"⚠ This stock will be saved for {ui.date_label(sdate, with_day=True)} (an earlier day)."))
             w1, w2, w3 = st.columns([1.2, 2.6, 0.9], vertical_alignment="center")
             w1.markdown(f"**{t('কার কাছ থেকে কেনা?', 'Bought from?')}**")
             w2.selectbox("sup", list(names), format_func=names.get, key="si_sup", label_visibility="collapsed")
@@ -318,13 +324,12 @@ def _stock_in(c):
                 else:
                     try:
                         sv.save_purchase(c, st.session_state.setdefault("si_docid", sv.new_id("K")),
-                                         [{"id": i["id"], "name": i["name"], "qty": i["qty"], "price": i["price"]} for i in cart],
-                                         party, paid if party else total, config.METHODS[0],
-                                         "; ".join(x for x in [note] + [f"{i['name']}: {i['note']}" for i in cart if i.get("note")] if x))
+                                         [{"id": i["id"], "name": i["name"], "qty": i["qty"], "price": i["price"], "note": i.get("note", "")} for i in cart],
+                                         party, paid if party else total, config.METHODS[0], note, date=sdate)
                     except Exception:
                         ui.save_failed_msg()
                         return
-                    for k in ("si_cart", "si_docid", "si_paid", "si_note"):
+                    for k in ("si_cart", "si_docid", "si_paid", "si_note", "si_date"):
                         st.session_state.pop(k, None)
                     ui.flash("ok", t(f"✅ স্টক সেভ হয়েছে — {ui.qty(n_items)}টি পণ্য · {money(total)}",
                                      f"✅ Stock saved — {int(n_items)} items · {money(total)}"))

@@ -321,14 +321,17 @@ def can_edit(ctx: Ctx, line: dict) -> bool:
 
 
 def add_line(ctx: Ctx, product: dict, party: dict | None, date: str | None = None) -> dict:
+    date = date or today()
     row = {"id": new_id("L"), "date": date or today(), "time": now().strftime("%H:%M"),
            "staff": ctx.staff_name, "party_id": party["id"] if party else "",
            "party_name": party["name"] if party else "", "product_id": product["id"],
            "product_name": product["name"], "category": product.get("category", ""),
            "qty": 1, "price": "", "line_total": 0, "unit_cost": unit_cost(ctx, product["id"]),
-           "issue": NO, "resolved_on": "", "note": "", "status": DRAFT, "deleted": NO,
+           "issue": NO, "resolved_on": "", "note": "", "status": DRAFT if date == today() else SAVED, "deleted": NO,
            "updated_by": ctx.staff_name, "updated_at": stamp()}
     ctx.store.append(ctx.shop, "lines", [row])
+    if date != today():
+        ctx.log("আগের তারিখে বিক্রি যোগ", f"{date} {product['name']} ({party['name'] if party else NORMAL})")
     return row
 
 
@@ -500,19 +503,21 @@ def ledger_days(ctx: Ctx, party_id: str, kind: str) -> list[dict]:
 # purchases, payments, expenses
 # --------------------------------------------------------------------------
 def save_purchase(ctx: Ctx, pid: str, cart: list[dict], party: dict | None,
-                  paid: float, method: str, note: str) -> dict:
-    d, t = today(), now().strftime("%H:%M")
+                  paid: float, method: str, note: str, date: str | None = None) -> dict:
+    d, t = (date or today()), now().strftime("%H:%M")
     total = sum(num(i["qty"]) * num(i["price"]) for i in cart)
     paid = max(0.0, min(num(paid), total))
     items = [{"id": new_id("I"), "purchase_id": pid, "date": d, "product_id": i["id"], "product_name": i["name"],
               "qty": num(i["qty"]), "unit_cost": num(i["price"]),
-              "line_total": num(i["qty"]) * num(i["price"]), "deleted": NO} for i in cart]
+              "line_total": num(i["qty"]) * num(i["price"]), "note": i.get("note", ""), "deleted": NO} for i in cart]
     head = {"id": pid, "date": d, "time": t, "staff": ctx.staff_name,
             "party_id": party["id"] if party else "", "party_name": party["name"] if party else "",
             "items_text": items_text(cart), "total": total, "paid": paid, "due": total - paid,
             "method": method if paid > 0 else "", "note": note}
     ctx.store.append(ctx.shop, "purchase_items", items, id_col="purchase_id")
     ctx.store.append(ctx.shop, "purchases", [head])
+    if d != today():
+        ctx.log("আগের তারিখে স্টক ইন", f"{d} {head['party_name'] or '-'}: {head['items_text']}")
     return head
 
 
@@ -521,8 +526,17 @@ def is_real_purchase(head: dict) -> bool:
     return num(head.get("total")) > 0
 
 
+def entered_on(rec_id: str) -> str:
+    """Our ids look like K-261207-XXXXX: the middle part is the day it was typed in."""
+    try:
+        part = str(rec_id).split("-")[1]
+        return f"20{part[:2]}-{part[2:4]}-{part[4:6]}"
+    except Exception:
+        return ""
+
+
 def can_edit_purchase(ctx: Ctx, head: dict) -> bool:
-    return ctx.is_admin or head.get("date") == today()
+    return ctx.is_admin or head.get("date") == today() or entered_on(head.get("id", "")) == today()
 
 
 def _recompute_purchase(ctx: Ctx, pid: str):
@@ -540,6 +554,11 @@ def _recompute_purchase(ctx: Ctx, pid: str):
     text = "; ".join(f"{int(r['qty'])} × {r['product_name']}" for _, r in its.iterrows())
     ctx.store.update_row(ctx.shop, "purchases", pid, {"total": total, "paid": paid, "due": total - paid,
                                                       "items_text": text})
+
+
+def update_purchase_note(ctx: Ctx, item: dict, note: str):
+    ctx.store.update_row(ctx.shop, "purchase_items", item["id"], {"note": note})
+    ctx.log("স্টক ইন নোট", f"{item.get('date')} {item.get('product_name')}: {note}")
 
 
 def update_purchase_item(ctx: Ctx, item: dict, qty=None, cost=None):

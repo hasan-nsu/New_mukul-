@@ -13,7 +13,7 @@ st.set_page_config(page_title="NME — নিউ মুকুল ইলেকট
 from core import auth, config, services as sv, ui  # noqa: E402
 from core.storage import get_store  # noqa: E402
 from core.ui import t  # noqa: E402
-from views import admin, closing, dashboard, issues, parties, products, sales  # noqa: E402
+from views import admin, closing, dashboard, issues, parties, products, records, sales  # noqa: E402
 
 ui.inject_css()
 st.logo(str(HERE / "assets" / "nme_logo_wide.svg"), size="large", icon_image=str(HERE / "assets" / "nme_logo_wide.svg"))
@@ -86,6 +86,7 @@ pages = {
     "closing": st.Page(closing.page, title=t("দিন শেষ", "Day closing"), icon="🌙", url_path="closing"),
 }
 if is_admin:
+    pages["records"] = st.Page(records.page, title=t("হিসাবের খাতা", "Records"), icon="📋", url_path="records")
     pages["dashboard"] = st.Page(dashboard.page, title=t("ড্যাশবোর্ড", "Dashboard"), icon="📊", url_path="dashboard")
     pages["admin"] = st.Page(admin.page, title=t("অ্যাডমিন", "Admin"), icon="⚙️", url_path="admin")
 st.session_state["_pages"] = pages
