@@ -85,11 +85,11 @@ When the app first opens, it fills both Google Sheets with their tabs.
 
 ## 7. First day: set up the data (as Matin / admin)
 
-1. **📦 পণ্য ও স্টক → ➕ নতুন পণ্য**: add every product (type, brand and size buttons, price).
+1. **🗂️ পণ্য → ➕ নতুন পণ্য**: add every product (type, brand and size buttons, price).
    You can also type many products at once straight into the **পণ্য** tab of the main-shop Google
    Sheet. Give each row a new `আইডি` such as `PR-0101`, `PR-0102`… (never reuse one), and put
    `হ্যাঁ` in the `চালু` column. Rows without an ID are ignored.
-2. **📦 পণ্য ও স্টক → 🔢 স্টক গণনা**: enter the real shelf count of every product (the opening stock).
+2. **🗂️ পণ্য → 🔢 স্টক গণনা**: enter the real shelf count of every product (the opening stock).
    Do it for both shops (switch shop in the left sidebar).
 3. **👥 ক্রেতা ও বাকি**: add every customer and regular buyer who owes money, then use
    **📝 পুরনো বাকি** to carry over their balance from the paper khata.
@@ -108,12 +108,17 @@ compare the two at closing.
 | **আরিফ** | Main shop only, today only |
 | **শাকিব** | Shakib's shop only, today only |
 
-**Pages:** 🧾 দিনের বিল · 👥 ক্রেতা ও বাকি · 📦 স্টক ইন (নতুন স্টক + স্টকের খাতা) · ⚠️ পেমেন্ট সমস্যা · 📦 পণ্য ও স্টক · 🌙 দিন শেষ · (admin) 📋 হিসাবের খাতা · 📊 ড্যাশবোর্ড · ⚙️ অ্যাডমিন
+**Pages:** 🧾 দিনের বিল · 👥 ক্রেতা ও বাকি · 📦 স্টক ইন (নতুন স্টক + স্টকের খাতা) · ⚠️ পেমেন্ট সমস্যা · 🗂️ পণ্য · 🌙 দিন শেষ · (admin) 📋 হিসাবের খাতা · 📊 ড্যাশবোর্ড · ⚙️ অ্যাডমিন
 
 **The day bill.** All sales of the day go into one bill. Each item is saved to Google Sheets the
 moment it is added or changed (the "খসড়া নিজে থেকেই রাখা হচ্ছে" badge), so nothing is lost if the
 page closes. In the evening, **দিনের বিল সেভ করুন** locks the day: after that only Matin can change
 those items. Anyone can still turn ⚠ off when a payment problem is solved.
+
+**Money from a regular buyer without saying what for.** Use 💰 টাকা জমা নিন on their khata. The
+app applies it to their oldest dues first (old khata balance, then the oldest ⚠ items). Fully covered
+items show "✓ শোধ — টাকা জমা থেকে" and leave the payment issue list; a part-covered item shows how
+much is still left. Extra money becomes an advance (অগ্রিম) for their next ⚠ items.
 
 **📋 হিসাবের খাতা (Matin only).** Pick any date to see every sale or every stock-in of that day.
 Change quantity, price/cost, ⚠ or notes, delete an item, or add something that was forgotten that day.

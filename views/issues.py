@@ -43,13 +43,13 @@ def page():
     m = st.columns(3)
     m[0].metric(t("সমস্যার পণ্য", "Items"), ui.qty(iss["qty"].sum() if len(iss) else 0))
     m[1].metric(t("কাস্টমার", "Customers"), ui.qty(iss.assign(w=iss["party_name"].replace("", sv.NORMAL) + iss["date"])["w"].nunique() if len(iss) else 0))
-    m[2].metric(t("টাকার পরিমাণ", "Amount"), money(iss["line_total"].sum() if len(iss) else 0))
+    m[2].metric(t("এখনো বাকি", "Still due"), money(iss["remaining"].sum() if len(iss) else 0))
 
     if not len(iss):
         st.success(t("কোনো পেমেন্ট সমস্যা নেই ✓", "No payment issues ✓"))
         return
 
-    all_lines = sv.lines(c)
+    all_lines = sv.with_cover(c, sv.lines(c))
     for day in sorted(iss["date"].unique(), reverse=True):
         if not one_day:
             st.markdown(f"#### {ui.date_label(day, with_day=True)}")
@@ -63,7 +63,7 @@ def page():
             with st.container(border=True):
                 st.markdown(f"<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><b style='font-size:1.1rem'>{who}</b> {khata}"
                             f"<span style='margin-left:auto' class='nm-muted'>{t('সমস্যার টাকা', 'Amount')}</span>"
-                            f"<b style='color:#B85C00;font-size:1.2rem'>{money(g['line_total'].sum())}</b></div>"
+                            f"<b style='color:#B85C00;font-size:1.2rem'>{money(g['remaining'].sum())}</b></div>"
                             f"<div style='color:#8A4B00;font-size:.92rem'>{' · '.join(f'{ui.qty(r.qty)} × {r.product_name}' for r in g.itertuples())}</div>",
                             unsafe_allow_html=True)
                 with st.expander(t("পুরো বিবরণ দেখুন", "See the full details"), expanded=one_day and len(di["who"].unique()) <= 3):
@@ -71,13 +71,17 @@ def page():
                         x = x.to_dict()
                         on = x["issue"] == sv.YES
                         cols = st.columns([4, 1.2, 1.4, 1.5], vertical_alignment="center")
-                        style = "color:#8A4B00;font-weight:600" if on else ""
+                        status, fully = ui.cover_status(on, x.get("covered", 0), x["line_total"])
+                        style = "color:#8A4B00;font-weight:600" if on and not fully else ""
                         note = f"<br><span class='nm-muted'>{t('নোট', 'Note')}: {x['note']}</span>" if x["note"] else ""
-                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{note}", unsafe_allow_html=True)
+                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
                         cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
                         cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
-                        cols[3].button(t("⚠ চালু", "⚠ On") if on else t("বন্ধ", "Off"), key=f"liss_{'on' if on else 'off'}_{x['id']}",
-                                       width="stretch", help=t("বন্ধ করলে সমস্যা মিটেছে ধরা হবে", "Turn off when solved"),
-                                       on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
+                        if on and fully:
+                            cols[3].markdown(f"<div style='text-align:center' class='nm-ok'>✓ {t('শোধ', 'Paid')}</div>", unsafe_allow_html=True)
+                        else:
+                            cols[3].button(t("⚠ চালু", "⚠ On") if on else t("বন্ধ", "Off"), key=f"liss_{'on' if on else 'off'}_{x['id']}",
+                                           width="stretch", help=t("বন্ধ করলে সমস্যা মিটেছে ধরা হবে", "Turn off when solved"),
+                                           on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
                     st.caption(t("⚠ বন্ধ করলে সমস্যা মিটে গেছে ধরা হবে — দিনের বিল, ক্রেতার খাতা আর এই তালিকা, সব জায়গায়।",
                                  "Turning ⚠ off marks it solved everywhere: day bill, the buyer's khata and this list."))

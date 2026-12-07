@@ -51,7 +51,7 @@ def page():
 # sales of the date
 # --------------------------------------------------------------------------
 def _sales(c, d):
-    lines = sv.day_lines(c, d)
+    lines = sv.with_cover(c, sv.day_lines(c, d))
     lines = lines.assign(who=lines["party_name"].replace("", sv.NORMAL)) if len(lines) else lines
     f1, f2, f3 = st.columns([1.6, 0.9, 1.8], vertical_alignment="center")
     whos = [t("সব ক্রেতা", "All customers")] + (sorted(lines["who"].unique().tolist()) if len(lines) else [])
@@ -67,7 +67,7 @@ def _sales(c, d):
         for w in q.lower().split():
             shown = shown[shown["product_name"].str.lower().str.contains(w, regex=False)]
     tot = shown["line_total"].sum() if len(shown) else 0
-    due = shown[shown["issue"] == sv.YES]["line_total"].sum() if len(shown) else 0
+    due = shown["remaining"].sum() if len(shown) else 0
     m = st.columns(4)
     m[0].metric(t("মোট বিক্রি", "Sales"), money(tot))
     m[1].metric(t("টাকা পাওয়া", "Received"), money(tot - due))
@@ -89,7 +89,10 @@ def _sales(c, d):
                     on_note=lambda v, row=row: _safe(sv.update_line, c, row, note=v),
                     on_issue=lambda v, row=row: _safe(sv.update_line, c, row, issue=sv.YES if v else sv.NO),
                     on_remove=lambda row=row: _safe(sv.delete_line, c, row),
-                    sub=f"{ui.digits(row['time'])} · {row['staff']}")
+                    sub=f"{ui.digits(row['time'])} · {row['staff']}" + (
+                        (" · " + (t("✓ টাকা জমা থেকে শোধ", "✓ paid from money received") if row["covered"] >= row["line_total"] - 0.5
+                                  else t(f"আংশিক শোধ {money(row['covered'])}", f"part paid {money(row['covered'])}")))
+                        if row["issue"] == sv.YES and row["covered"] > 0.5 else ""))
     with right:
         with st.container(border=True):
             st.markdown(f"**{t('➕ এই তারিখে বিক্রি যোগ করুন', '➕ Add a sale on this date')}**")

@@ -192,7 +192,7 @@ def _row(c, row):
 
 def _summary(c):
     d = _bill_date(c)
-    lines = sv.day_lines(c, d)
+    lines = sv.with_cover(c, sv.day_lines(c, d))
     st.markdown(f"#### {t('কার কাছে কত', 'Who bought what')} — {ui.date_label(d)}")
     if not len(lines):
         st.caption(t("এখনো কিছু বিক্রি হয়নি।", "Nothing sold yet."))
@@ -207,7 +207,7 @@ def _summary(c):
             if not len(g):
                 continue
             tot = g["line_total"].sum()
-            due = g[g["issue"] == sv.YES]["line_total"].sum()
+            due = g["remaining"].sum()
             rows = "".join(
                 f"<div style='display:flex;justify-content:space-between;gap:8px;font-size:.92rem;"
                 f"{'color:#8A4B00;font-weight:600' if r['issue'] == sv.YES else ''}'>"

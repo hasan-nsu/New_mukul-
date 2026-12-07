@@ -28,7 +28,7 @@ def _page(kind: str):
     bal = sv.balances(c, kind)
     if len(bal):
         order = {p["id"]: i for i, p in enumerate(sv.top_parties(c, kind))}
-        bal = bal.assign(_o=bal["id"].map(order).fillna(999)).sort_values("_o")
+        bal = bal.assign(_o=sv.nmap(bal["id"], order, 999)).sort_values("_o")
     left, right = st.columns([1, 2.6], gap="medium")
 
     with left:
@@ -168,7 +168,7 @@ def _ledger(c, kind, party):
             if d["goods"]:
                 g = d["goods"]
                 tot = sum(x["line_total"] for x in g)
-                unpaid = sum(x["line_total"] for x in g if x.get("issue") == sv.YES)
+                unpaid = sum(x["line_total"] - x.get("covered", 0) for x in g if x.get("issue") == sv.YES)
                 n_items = sum(sv.num(x["qty"]) for x in g)
                 if kind == "buyer":
                     title = (t(f"🧾 {ui.qty(n_items)}টি পণ্য নিয়েছে · {money(tot)}", f"🧾 Took {ui.qty(n_items)} items · {money(tot)}")
@@ -178,16 +178,23 @@ def _ledger(c, kind, party):
                 with st.expander(title, expanded=False):
                     for x in g:
                         cols = st.columns([4, 1.3, 1.4, 1.5] if kind == "buyer" else [4, 1.3, 1.4], vertical_alignment="center")
-                        style = "color:#8A4B00;font-weight:600" if x.get("issue") == sv.YES else ""
+                        status, fully = ui.cover_status(x.get("issue") == sv.YES, x.get("covered", 0), x["line_total"])
+                        style = "color:#8A4B00;font-weight:600" if x.get("issue") == sv.YES and not fully else ""
                         note = f"<br><span class='nm-muted'>{x['note']}</span>" if x.get("note") else ""
-                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{note}", unsafe_allow_html=True)
+                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
                         cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
                         cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
                         if kind == "buyer":
                             on = x.get("issue") == sv.YES
-                            cols[3].button(t("⚠ বাকি", "⚠ Due") if on else t("✓ দিয়েছে", "✓ Paid"),
-                                           key=f"liss_{'on' if on else 'off'}_{x['id']}", width="stretch",
-                                           on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
+                            if on and fully:
+                                cols[3].markdown(f"<div style='text-align:center' class='nm-ok'>✓ {t('শোধ', 'Paid')}</div>", unsafe_allow_html=True)
+                            else:
+                                cols[3].button(t("⚠ বাকি", "⚠ Due") if on else t("✓ দিয়েছে", "✓ Paid"),
+                                               key=f"liss_{'on' if on else 'off'}_{x['id']}", width="stretch",
+                                               on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
+                    if kind == "buyer":
+                        st.caption(t("টাকা জমা নিলে সেটা আগে পুরনো বাকি থেকে, তারপর সবচেয়ে পুরনো ⚠ পণ্য থেকে শোধ হয়।",
+                                     "Money received pays the oldest dues first: old balance, then the oldest ⚠ items."))
             for m in d["money"]:
                 if m["kind"] == "opening":
                     txt = t(f"📝 পুরনো বাকি (খাতা থেকে) · {money(m['amount'])}", f"📝 Old balance (khata) · {money(m['amount'])}")

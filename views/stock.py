@@ -31,7 +31,7 @@ def _khata(c):
     bal = sv.balances(c, "supplier")
     if len(bal):
         order = {p["id"]: i for i, p in enumerate(sv.top_parties(c, "supplier"))}
-        bal = bal.assign(_o=bal["id"].map(order).fillna(999)).sort_values("_o")
+        bal = bal.assign(_o=sv.nmap(bal["id"], order, 999)).sort_values("_o")
     sel = st.session_state.get("stk_sel", "__all__")
     left, right = st.columns([1, 2.6], gap="medium")
 

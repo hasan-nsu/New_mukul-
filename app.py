@@ -82,7 +82,7 @@ pages = {
     "suppliers": st.Page(parties.suppliers_page, title=t("স্টক ইন", "Stock in"), icon="📦", url_path="suppliers"),
     "issues": st.Page(issues.page, title=t("পেমেন্ট সমস্যা", "Payment issues") + (f" ({ui.qty(n_issues)})" if n_issues else ""),
                       icon="⚠️", url_path="issues"),
-    "products": st.Page(products.page, title=t("পণ্য ও স্টক", "Products & stock"), icon="🗂️", url_path="products"),
+    "products": st.Page(products.page, title=t("পণ্য", "Products"), icon="🗂️", url_path="products"),
     "closing": st.Page(closing.page, title=t("দিন শেষ", "Day closing"), icon="🌙", url_path="closing"),
 }
 if is_admin:

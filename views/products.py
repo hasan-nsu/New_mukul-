@@ -6,7 +6,7 @@ from core.ui import t, money
 
 def page():
     c = ui.ctx()
-    st.markdown("## " + t("📦 পণ্য ও স্টক", "📦 Products & stock") + f" — {ui.shop_name(c.shop)}")
+    st.markdown("## " + t("🗂️ পণ্য", "🗂️ Products") + f" — {ui.shop_name(c.shop)}")
     ui.flash_show()
     tabs = [t("📦 স্টক দেখুন", "📦 View stock"), t("➕ নতুন পণ্য", "➕ New product")]
     if c.is_admin:
@@ -45,8 +45,8 @@ def _stock_view(c):
     import pandas as pd
     ps = sv.price_stats(c)
     df = df.copy()
-    df["last_cost"] = df["id"].map(ps["last_cost"] if len(ps) else {}).fillna(df["buy_price"])
-    df["avg_cost"] = df["id"].map(ps["avg_cost"] if len(ps) else {}).fillna(df["buy_price"])
+    df["last_cost"] = sv.nmap(df["id"], ps["last_cost"] if len(ps) else {}, float("nan")).fillna(df["buy_price"])
+    df["avg_cost"] = sv.nmap(df["id"], ps["avg_cost"] if len(ps) else {}, float("nan")).fillna(df["buy_price"])
     col_p, col_s = t("পণ্য", "Product"), t("স্টক", "Stock")
     data = {col_p: df["name"].tolist(),
             col_s: [ui.qty(x) for x in df["stock"]],

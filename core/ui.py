@@ -367,8 +367,8 @@ def focus(key: str):
 def product_search(c: sv.Ctx, on_pick, key="search"):
     p = sv.products(c)
     if not len(p):
-        st.info(t("এখনো কোনো পণ্য নেই। **পণ্য ও স্টক** পাতায় পণ্য যোগ করুন।",
-                  "No products yet. Add products on the **Products & stock** page."))
+        st.info(t("এখনো কোনো পণ্য নেই। **পণ্য** পাতায় পণ্য যোগ করুন।",
+                  "No products yet. Add products on the **Products** page."))
         return
     labels = {r["id"]: search_label(r) for _, r in p.iterrows()}
 
@@ -397,7 +397,7 @@ def product_buttons(c: sv.Ctx, on_pick, key="pb", height=520):
         p = p[p["category"] == pick]
     stock = sv.stock(c)
     order = {pid: i for i, pid in enumerate(sv.best_sellers(c, n=500))}
-    p = p.assign(_o=p["id"].map(order).fillna(9999)).sort_values(["_o", "name"])
+    p = p.assign(_o=sv.nmap(p["id"], order, 9999)).sort_values(["_o", "name"])
     with st.container(height=height, border=False):
         cols = st.columns(2)
         for i, (_, r) in enumerate(p.iterrows()):
@@ -508,6 +508,17 @@ def money_form(c: sv.Ctx, key: str, party: dict, direction: str):
         for k in [k for k in st.session_state if k.startswith(f"{key}_")]:
             del st.session_state[k]
         st.rerun()
+
+
+def cover_status(issue: bool, covered: float, total: float):
+    """For a ⚠ item: (html text, fully paid from lump sums?)."""
+    if not issue or covered <= 0.5:
+        return "", False
+    if covered >= total - 0.5:
+        return (f"<br><span class='nm-ok' style='font-size:.88rem'>"
+                f"{t('✓ শোধ — টাকা জমা থেকে', '✓ Paid — from money received')}</span>"), True
+    return (f"<br><span style='font-size:.88rem;color:#8A4B00;font-weight:600'>"
+            f"{t(f'আংশিক শোধ {money(covered)} — বাকি {money(total - covered)}', f'Part paid {money(covered)} — {money(total - covered)} left')}</span>"), False
 
 
 def reset_keys(prefix: str):

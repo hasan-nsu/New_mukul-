@@ -50,6 +50,15 @@ def new_id(prefix: str) -> str:
     return f"{prefix}-{now().strftime('%y%m%d')}-{rnd}"
 
 
+def nmap(keys: pd.Series, values, default=0.0) -> pd.Series:
+    """Look up numbers by id. Always returns plain numbers, even for an empty
+    list (newer pandas versions otherwise keep it as text and adding fails)."""
+    if isinstance(values, dict):
+        values = pd.Series(values, dtype="float64")
+    out = pd.to_numeric(pd.Series(keys, dtype="object").map(values), errors="coerce")
+    return out.astype("float64").fillna(default).set_axis(keys.index)
+
+
 def num(x) -> float:
     try:
         return float(x or 0)
@@ -275,7 +284,7 @@ def stock_table(ctx: Ctx, shop=None) -> pd.DataFrame:
     if not len(p):
         return p
     p = p.copy()
-    p["stock"] = p["id"].map(st_).fillna(0)
+    p["stock"] = nmap(p["id"], st_)
     return p
 
 
@@ -375,13 +384,65 @@ def save_day(ctx: Ctx, date: str) -> int:
     return len(todo)
 
 
+def covered_by_payments(ctx: Ctx, shop=None) -> dict:
+    """Money a regular buyer pays as a lump sum ("টাকা জমা") is applied to
+    their OLDEST dues first: old balance from the paper khata, then ⚠ items by
+    date and time. Returns {line_id: amount of that line already paid}.
+
+    Nothing is stored: it is worked out from the records every time, so the
+    khata balance (⚠ items + old balance − money received) never changes,
+    only which items are shown as paid."""
+    shop = shop or ctx.shop
+    ln = lines(ctx, shop)
+    pays = payments(ctx, shop)
+    buyers = set(parties(ctx, "buyer", shop)["id"])
+    out: dict = {}
+    if not buyers:
+        return out
+    fl = ln[(ln["issue"] == YES) & (ln["party_id"].isin(buyers))] if len(ln) else ln
+    pays = pays[pays["party_id"].isin(buyers)] if len(pays) else pays
+    for pid in buyers:
+        credit = float(pays[(pays["party_id"] == pid) & (pays["direction"] == "in")]["amount"].sum()) if len(pays) else 0.0
+        if credit <= 0:
+            continue
+        debits = []
+        if len(pays):
+            for _, r in pays[(pays["party_id"] == pid) & (pays["direction"] == "out")].iterrows():
+                debits.append((r["date"], r["time"], "", float(r["amount"])))
+        if len(fl):
+            for _, r in fl[fl["party_id"] == pid].iterrows():
+                debits.append((r["date"], r["time"], r["id"], float(r["line_total"])))
+        for _d, _t, lid, amt in sorted(debits, key=lambda x: (x[0], x[1])):
+            if credit <= 0:
+                break
+            c = min(credit, amt)
+            credit -= c
+            if lid:
+                out[lid] = c
+    return out
+
+
+def with_cover(ctx: Ctx, df: pd.DataFrame, shop=None) -> pd.DataFrame:
+    """Adds 'covered' (paid from lump sums) and 'remaining' to ⚠ lines."""
+    if not len(df):
+        return df.assign(covered=pd.Series(dtype="float64"), remaining=pd.Series(dtype="float64"))
+    cov = covered_by_payments(ctx, shop)
+    df = df.copy()
+    df["covered"] = [float(cov.get(i, 0.0)) if f == YES else 0.0 for i, f in zip(df["id"], df["issue"])]
+    df["remaining"] = [(lt - cv) if f == YES else 0.0 for lt, cv, f in zip(df["line_total"], df["covered"], df["issue"])]
+    return df
+
+
 def open_issues(ctx: Ctx, date: str | None = None, shop=None) -> pd.DataFrame:
+    """⚠ items that are still (partly) unpaid."""
     ln = lines(ctx, shop)
     if not len(ln):
-        return ln
+        return with_cover(ctx, ln, shop)
     ln = ln[ln["issue"] == YES]
     if date:
         ln = ln[ln["date"] == date]
+    ln = with_cover(ctx, ln, shop)
+    ln = ln[ln["remaining"] > 0.5] if len(ln) else ln
     return ln.sort_values(["date", "time"], ascending=[False, False])
 
 
@@ -414,7 +475,7 @@ def top_parties(ctx: Ctx, kind: str, n=50) -> list[dict]:
     pays = payments(ctx)
     counts = pd.concat([tx["party_id"], pays["party_id"]]).value_counts() if len(tx) or len(pays) else pd.Series(dtype=int)
     df = df.copy()
-    df["n"] = df["id"].map(counts).fillna(0)
+    df["n"] = nmap(df["id"], counts)
     df["seed"] = df["id"].isin(["P-SHAKIB", "P-MAIN"])
     df = df.sort_values(["seed", "n", "name"], ascending=[False, False, True])
     return df.head(n).to_dict("records")
@@ -436,14 +497,15 @@ def balances(ctx: Ctx, kind: str, shop=None) -> pd.DataFrame:
         ln = lines(ctx, shop)
         fl = ln[ln["issue"] == YES] if len(ln) else ln
         due = fl.groupby("party_id")["line_total"].sum() if len(fl) else pd.Series(dtype=float)
-        df["balance"] = df["id"].map(due).fillna(0) + df["id"].map(p_out).fillna(0) - df["id"].map(p_in).fillna(0)
+        df["balance"] = nmap(df["id"], due) + nmap(df["id"], p_out) - nmap(df["id"], p_in)
         last = pd.concat([ln[["party_id", "date"]], pays[["party_id", "date"]]]) if (len(ln) or len(pays)) else pd.DataFrame(columns=["party_id", "date"])
     else:
         tx = purchases(ctx, shop)[0]
         due = (tx["total"] - tx["paid"]).groupby(tx["party_id"]).sum() if len(tx) else pd.Series(dtype=float)
-        df["balance"] = df["id"].map(due).fillna(0) + df["id"].map(p_in).fillna(0) - df["id"].map(p_out).fillna(0)
+        df["balance"] = nmap(df["id"], due) + nmap(df["id"], p_in) - nmap(df["id"], p_out)
         last = pd.concat([tx[["party_id", "date"]], pays[["party_id", "date"]]]) if (len(tx) or len(pays)) else pd.DataFrame(columns=["party_id", "date"])
-    df["last_activity"] = df["id"].map(last.groupby("party_id")["date"].max()).fillna("")
+    lm = last.groupby("party_id")["date"].max() if len(last) else {}
+    df["last_activity"] = [str(lm.get(i, "")) if len(lm) else "" for i in df["id"]]
     return df
 
 
@@ -460,6 +522,7 @@ def ledger_days(ctx: Ctx, party_id: str, kind: str) -> list[dict]:
     if kind == "buyer":
         ln = lines(ctx)
         ln = ln[ln["party_id"] == party_id] if len(ln) else ln
+        ln = with_cover(ctx, ln)
         for _, r in ln.iterrows():
             dd = day(r["date"])
             dd["goods"].append(r.to_dict())
@@ -790,7 +853,7 @@ def period_report(ctx: Ctx, shop: str, start: str, end: str) -> dict:
         "profit": revenue - cost, "revenue": revenue, "cost": cost,
         "expenses": ex["amount"].sum() if len(ex) else 0.0, "purchases": p["total"].sum() if len(p) else 0.0,
         "collected": pay[pay["direction"] == "in"]["amount"].sum() if len(pay) else 0.0,
-        "open_issues": ln[ln["issue"] == YES]["line_total"].sum() if len(ln) else 0.0,
+        "open_issues": with_cover(ctx, ln[ln["issue"] == YES], shop)["remaining"].sum() if len(ln) else 0.0,
         "daily": ln.groupby("date")["line_total"].sum() if len(ln) else pd.Series(dtype=float),
         "top_products": (ln.groupby("product_name").agg(qty=("qty", "sum"), amount=("line_total", "sum"))
                          .sort_values("qty", ascending=False).head(10) if len(ln) else pd.DataFrame()),
