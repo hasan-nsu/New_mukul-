@@ -88,7 +88,7 @@ def page():
 
 def _bill(c):
     d = _bill_date(c)
-    all_lines = sv.day_lines(c, d)
+    all_lines = sv.with_cover(c, sv.day_lines(c, d))
     # After the evening save the bill box starts empty again; saved items stay
     # visible in a folded list (and in "কার কাছে কত" below).
     if len(all_lines) and d == sv.today():
@@ -181,12 +181,12 @@ def _bill(c):
 def _row(c, row):
     ui.line_row(
         row["id"], row["category"], short_name(row),
-        row["party_name"], row["qty"], row["price"], row["note"], row["issue"] == sv.YES,
+        row["party_name"], row["qty"], row["price"], row["note"], sv.issue_state(row),
         row["unit_cost"], sv.can_edit(c, row),
         on_qty=lambda v, row=row: _safe(sv.update_line, c, row, qty=v),
         on_price=lambda v, row=row: _safe(sv.update_line, c, row, price=v),
         on_note=lambda v, row=row: _safe(sv.update_line, c, row, note=v),
-        on_issue=lambda v, row=row: _safe(sv.update_line, c, row, issue=sv.YES if v else sv.NO),
+        on_issue=lambda v, row=row: ui.issue_click(c, row),
         on_remove=lambda row=row: _safe(sv.delete_line, c, row))
 
 

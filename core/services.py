@@ -385,41 +385,127 @@ def save_day(ctx: Ctx, date: str) -> int:
 
 
 def covered_by_payments(ctx: Ctx, shop=None) -> dict:
-    """Money a regular buyer pays as a lump sum ("টাকা জমা") is applied to
-    their OLDEST dues first: old balance from the paper khata, then ⚠ items by
-    date and time. Returns {line_id: amount of that line already paid}.
+    """How much of each ⚠ item is already paid. Returns {line_id: amount}.
 
-    Nothing is stored: it is worked out from the records every time, so the
-    khata balance (⚠ items + old balance − money received) never changes,
-    only which items are shown as paid."""
+    1. Money given for ONE item (part payment, or "বাকি শোধ" when ⚠ was turned
+       off) counts for that item.
+    2. A regular buyer's lump sum ("টাকা জমা" without an item) pays their
+       OLDEST dues first: old khata balance, then ⚠ items by date and time.
+
+    Nothing extra is stored: it is worked out from the records each time, so
+    the khata balance (⚠ items + old balance − all money received) is always
+    the same number everywhere."""
     shop = shop or ctx.shop
     ln = lines(ctx, shop)
     pays = payments(ctx, shop)
-    buyers = set(parties(ctx, "buyer", shop)["id"])
     out: dict = {}
-    if not buyers:
+    if not len(ln):
         return out
-    fl = ln[(ln["issue"] == YES) & (ln["party_id"].isin(buyers))] if len(ln) else ln
-    pays = pays[pays["party_id"].isin(buyers)] if len(pays) else pays
+    fl = ln[ln["issue"] == YES]
+    totals = dict(zip(fl["id"], fl["line_total"])) if len(fl) else {}
+    pin = pays[pays["direction"] == "in"] if len(pays) else pays
+    # 1. money for a specific item
+    extra_by_party: dict = {}
+    if len(pin):
+        direct = pin[pin["line_id"] != ""]
+        for lid, amt in direct.groupby("line_id")["amount"].sum().items():
+            if lid in totals:
+                use = min(float(amt), float(totals[lid]))
+                out[lid] = use
+                if amt - use > 0.5:      # more than the item: becomes credit for the buyer
+                    pid = direct[direct["line_id"] == lid].iloc[0]["party_id"]
+                    if pid:
+                        extra_by_party[pid] = extra_by_party.get(pid, 0.0) + float(amt - use)
+    # 2. lump sums, oldest dues first (regular buyers only)
+    buyers = set(parties(ctx, "buyer", shop)["id"])
     for pid in buyers:
-        credit = float(pays[(pays["party_id"] == pid) & (pays["direction"] == "in")]["amount"].sum()) if len(pays) else 0.0
+        credit = extra_by_party.get(pid, 0.0)
+        if len(pin):
+            credit += float(pin[(pin["party_id"] == pid) & (pin["line_id"] == "")]["amount"].sum())
         if credit <= 0:
             continue
         debits = []
         if len(pays):
             for _, r in pays[(pays["party_id"] == pid) & (pays["direction"] == "out")].iterrows():
                 debits.append((r["date"], r["time"], "", float(r["amount"])))
-        if len(fl):
-            for _, r in fl[fl["party_id"] == pid].iterrows():
-                debits.append((r["date"], r["time"], r["id"], float(r["line_total"])))
+        for _, r in fl[fl["party_id"] == pid].iterrows():
+            left = float(r["line_total"]) - out.get(r["id"], 0.0)
+            if left > 0.5:
+                debits.append((r["date"], r["time"], r["id"], left))
         for _d, _t, lid, amt in sorted(debits, key=lambda x: (x[0], x[1])):
             if credit <= 0:
                 break
             c = min(credit, amt)
             credit -= c
             if lid:
-                out[lid] = c
+                out[lid] = out.get(lid, 0.0) + c
     return out
+
+
+def issue_state(line: dict) -> str:
+    """none = no ⚠ · open = ⚠ and money still due · solved = ⚠ but fully paid."""
+    if line.get("issue") != YES:
+        return "none"
+    left = num(line.get("remaining", num(line.get("line_total")) - num(line.get("covered", 0))))
+    return "open" if left > 0.5 else "solved"
+
+
+def line_remaining(ctx: Ctx, line: dict) -> float:
+    cov = covered_by_payments(ctx).get(line["id"], 0.0)
+    return max(0.0, num(line["qty"]) * num(line["price"]) - cov) if line.get("issue") == YES else 0.0
+
+
+def _line_party(line: dict) -> dict:
+    return {"id": line.get("party_id", ""), "name": line.get("party_name") or NORMAL}
+
+
+def settle_line(ctx: Ctx, line: dict) -> float:
+    """⚠ off: what is still due on this item has been paid now. Returns the amount."""
+    left = line_remaining(ctx, line)
+    paid_before = covered_by_payments(ctx).get(line["id"], 0.0)
+    if line.get("date") == today() and paid_before <= 0.5:
+        # flagged and cleared on the same day, nothing paid in between:
+        # simply not a due any more (its money counts with today's sales)
+        update_line(ctx, line, issue=NO)
+        return left
+    if left > 0.5:
+        ctx.store.append(ctx.shop, "payments", [{
+            "id": new_id("T"), "date": today(), "time": now().strftime("%H:%M"), "staff": ctx.staff_name,
+            "party_id": line.get("party_id", ""), "party_name": line.get("party_name") or NORMAL,
+            "direction": "in", "amount": left, "method": config.METHODS[0],
+            "note": f"{line.get('product_name', '')} — বাকি শোধ", "line_id": line["id"], "source": "settle"}])
+    ctx.store.update_row(ctx.shop, "lines", line["id"], {"resolved_on": today(), "updated_by": ctx.staff_name,
+                                                         "updated_at": stamp()})
+    ctx.log("পেমেন্ট সমস্যা মিটেছে", f"{line.get('date')} {line.get('product_name')} ({line.get('party_name') or NORMAL}): ৳{left:g}")
+    return left
+
+
+def settle_payments(ctx: Ctx, line_id: str) -> pd.DataFrame:
+    pays = payments(ctx)
+    return pays[(pays["line_id"] == line_id) & (pays["source"] == "settle")] if len(pays) else pays
+
+
+def reopen_line(ctx: Ctx, line: dict) -> bool:
+    """⚠ on again after it was solved by mistake: cancel the automatic payment."""
+    sp = settle_payments(ctx, line["id"])
+    for _, r in sp.iterrows():
+        void(ctx, "টাকা জমা (⚠ আবার চালু)", r["id"], f"{line.get('product_name')} — ⚠ আবার চালু")
+    if line.get("issue") != YES:
+        update_line(ctx, line, issue=YES)
+    else:
+        ctx.store.update_row(ctx.shop, "lines", line["id"], {"resolved_on": "", "updated_by": ctx.staff_name,
+                                                             "updated_at": stamp()})
+    return len(sp) > 0
+
+
+def part_pay_line(ctx: Ctx, line: dict, amount: float, note: str = ""):
+    """Some money for one ⚠ item (normal customers, or a buyer paying for one item)."""
+    ctx.store.append(ctx.shop, "payments", [{
+        "id": new_id("T"), "date": today(), "time": now().strftime("%H:%M"), "staff": ctx.staff_name,
+        "party_id": line.get("party_id", ""), "party_name": line.get("party_name") or NORMAL,
+        "direction": "in", "amount": num(amount), "method": config.METHODS[0],
+        "note": note or f"{line.get('product_name', '')} — আংশিক জমা", "line_id": line["id"], "source": "part"}])
+    ctx.log("আংশিক টাকা জমা", f"{line.get('date')} {line.get('product_name')} ({line.get('party_name') or NORMAL}): ৳{num(amount):g}")
 
 
 def with_cover(ctx: Ctx, df: pd.DataFrame, shop=None) -> pd.DataFrame:

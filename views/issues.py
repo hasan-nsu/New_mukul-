@@ -77,11 +77,14 @@ def page():
                         cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
                         cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
                         cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
-                        if on and fully:
-                            cols[3].markdown(f"<div style='text-align:center' class='nm-ok'>✓ {t('শোধ', 'Paid')}</div>", unsafe_allow_html=True)
-                        else:
-                            cols[3].button(t("⚠ চালু", "⚠ On") if on else t("বন্ধ", "Off"), key=f"liss_{'on' if on else 'off'}_{x['id']}",
-                                           width="stretch", help=t("বন্ধ করলে সমস্যা মিটেছে ধরা হবে", "Turn off when solved"),
-                                           on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
-                    st.caption(t("⚠ বন্ধ করলে সমস্যা মিটে গেছে ধরা হবে — দিনের বিল, ক্রেতার খাতা আর এই তালিকা, সব জায়গায়।",
-                                 "Turning ⚠ off marks it solved everywhere: day bill, the buyer's khata and this list."))
+                        state = sv.issue_state(x)
+                        label = {"open": t("⚠ চালু", "⚠ On"), "none": t("বন্ধ", "Off"), "solved": t("✓ শোধ", "✓ Paid")}[state]
+                        b1, b2 = cols[3].columns(2) if state == "open" else (cols[3], None)
+                        b1.button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
+                                  help=t("টাকা পেলে চাপুন — শুধু বাকিটা লেখা হবে", "Tap when paid — only what is due is recorded"),
+                                  on_click=lambda x=x: ui.issue_click(c, x))
+                        if b2 is not None:
+                            b2.button("💰", key=f"part_{x['id']}", width="stretch", help=t("কিছু টাকা জমা দিলে", "Part payment"),
+                                      on_click=lambda x=x: ui.ask_part_pay(x))
+                    st.caption(t("⚠ চাপলে জিজ্ঞেস করবে \"বাকি পেয়েছেন?\" — হ্যাঁ দিলে শুধু বাকি টাকাটা লেখা হবে, সব জায়গায়। 💰 = কিছু টাকা জমা।",
+                                 "⚠ asks \"received?\" — yes records only what is still due, everywhere. 💰 = part payment."))

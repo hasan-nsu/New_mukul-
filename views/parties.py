@@ -185,13 +185,10 @@ def _ledger(c, kind, party):
                         cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
                         cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
                         if kind == "buyer":
-                            on = x.get("issue") == sv.YES
-                            if on and fully:
-                                cols[3].markdown(f"<div style='text-align:center' class='nm-ok'>✓ {t('শোধ', 'Paid')}</div>", unsafe_allow_html=True)
-                            else:
-                                cols[3].button(t("⚠ বাকি", "⚠ Due") if on else t("✓ দিয়েছে", "✓ Paid"),
-                                               key=f"liss_{'on' if on else 'off'}_{x['id']}", width="stretch",
-                                               on_click=lambda x=x, on=on: _safe(sv.update_line, c, x, issue=sv.NO if on else sv.YES))
+                            state = sv.issue_state({**x, "remaining": x["line_total"] - x.get("covered", 0)})
+                            label = {"open": t("⚠ বাকি", "⚠ Due"), "none": t("দিয়েছে", "Paid"), "solved": t("✓ শোধ", "✓ Paid")}[state]
+                            cols[3].button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
+                                           on_click=lambda x=x: ui.issue_click(c, {**x, "remaining": x["line_total"] - x.get("covered", 0)}))
                     if kind == "buyer":
                         st.caption(t("টাকা জমা নিলে সেটা আগে পুরনো বাকি থেকে, তারপর সবচেয়ে পুরনো ⚠ পণ্য থেকে শোধ হয়।",
                                      "Money received pays the oldest dues first: old balance, then the oldest ⚠ items."))

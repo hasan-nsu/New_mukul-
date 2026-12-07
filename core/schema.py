@@ -82,6 +82,8 @@ TABS = {
         ("amount", "টাকা"),
         ("method", "মাধ্যম"),
         ("note", "নোট"),
+        ("line_id", "কোন পণ্যের জন্য"),  # money for one ⚠ item (empty = lump sum)
+        ("source", "ধরন"),              # settle = ⚠ বন্ধ করে বাকি শোধ, part = আংশিক জমা
     ]),
     "parties": ("ক্রেতা ও সাপ্লায়ার", [
         ("id", "আইডি"),

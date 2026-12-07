@@ -91,4 +91,5 @@ if is_admin:
     pages["admin"] = st.Page(admin.page, title=t("অ্যাডমিন", "Admin"), icon="⚙️", url_path="admin")
 st.session_state["_pages"] = pages
 st.navigation(list(pages.values()), position="top").run()
+ui.issue_dialogs()  # the ⚠ "পেয়েছেন?" question, on every page
 ui.focus_script()   # cursor jumps + 🎤 on note boxes, on every page

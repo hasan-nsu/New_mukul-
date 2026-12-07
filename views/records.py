@@ -83,11 +83,11 @@ def _sales(c, d):
                 row = r.to_dict()
                 ui.line_row(
                     row["id"], row["category"], short_name(row), row["party_name"], row["qty"], row["price"],
-                    row["note"], row["issue"] == sv.YES, row["unit_cost"], True,
+                    row["note"], sv.issue_state(row), row["unit_cost"], True,
                     on_qty=lambda v, row=row: _safe(sv.update_line, c, row, qty=v),
                     on_price=lambda v, row=row: _safe(sv.update_line, c, row, price=v),
                     on_note=lambda v, row=row: _safe(sv.update_line, c, row, note=v),
-                    on_issue=lambda v, row=row: _safe(sv.update_line, c, row, issue=sv.YES if v else sv.NO),
+                    on_issue=lambda v, row=row: ui.issue_click(c, row),
                     on_remove=lambda row=row: _safe(sv.delete_line, c, row),
                     sub=f"{ui.digits(row['time'])} · {row['staff']}" + (
                         (" · " + (t("✓ টাকা জমা থেকে শোধ", "✓ paid from money received") if row["covered"] >= row["line_total"] - 0.5

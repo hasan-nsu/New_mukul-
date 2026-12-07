@@ -191,8 +191,11 @@ div.stButton > button[kind="primary"]:hover {background:#0B3F3C;}
 [class*="st-key-iss_"] button {width:2.6rem; min-height:2.5rem; padding:0;}
 [class*="st-key-iss_on_"] button {background:#FFF1D6 !important; border:1.5px solid #E07A00 !important; color:#B85C00 !important;}
 [class*="st-key-iss_off_"] button {color:#9AA8A6 !important;}
+[class*="st-key-iss_ok_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important; font-weight:700;}
 [class*="st-key-liss_on_"] button {background:#FFF1D6 !important; border:1.5px solid #E07A00 !important; color:#B85C00 !important;}
-[class*="st-key-liss_off_"] button {background:#E8F5EE !important; border:1.5px solid #CFE3DA !important; color:#14663F !important;}
+[class*="st-key-liss_off_"] button {background:#fff !important; border:1.5px solid #DCE6E4 !important; color:#5B6B69 !important;}
+[class*="st-key-liss_ok_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important;}
+[class*="st-key-part_"] button {background:#E2F0EB !important; border:1.5px solid #B9D8CC !important;}
 [class*="st-key-rm_"] button {background:#FDECEA !important; border:0 !important; color:#B3261E !important; width:2.6rem; min-height:2.5rem; padding:0;}
 [class*="st-key-qm_"] button, [class*="st-key-qp_"] button {min-height:2.5rem; font-size:1.25rem; padding:0; background:#F1F5F4;}
 [class*="st-key-line_"] {transition: background .3s ease;}
@@ -422,11 +425,15 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
              show_issue=True, price_label=None, check_low=True, sub: str = ""):
     """Draws one item line. Callbacks receive the new value."""
     css = []
+    state = issue if isinstance(issue, str) else ("open" if issue else "none")
+    issue = state == "open"
     low = check_low and cost > 0 and sv.num(price_v) > 0 and sv.num(price_v) < cost
     if st.session_state.get("_fresh") == lid:
         css.append(f".st-key-line_{lid}{{animation:nmIn .35s ease both, nmFlash 1.4s ease both}}")
     if issue:
         css.append(f".st-key-line_{lid}{{background:#FFFAF0 !important;border-color:#F0C98A !important}}")
+    elif state == "solved":
+        css.append(f".st-key-line_{lid}{{background:#F3FAF5 !important;border-color:#CFE6D8 !important}}")
     if low:
         css.append(f".st-key-pr_{lid} input{{border:2px solid #D32F2F !important;color:#C62828}}"
                    f".st-key-line_{lid}{{background:#FFF5F5 !important;border-color:#F2B8B5 !important}}")
@@ -441,7 +448,11 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
         b.markdown(f"<div style='text-align:right;font-weight:700;font-size:1.1rem'>{money(sv.num(qty_v) * sv.num(price_v))}</div>",
                    unsafe_allow_html=True)
         if show_issue:
-            cbtn.button("⚠", key=f"iss_{'on' if issue else 'off'}_{lid}", help=t("টাকা দেয়নি / পেমেন্ট সমস্যা", "Not paid / payment problem"),
+            kname = {"open": "on", "none": "off", "solved": "ok"}[state]
+            cbtn.button("✓" if state == "solved" else "⚠", key=f"iss_{kname}_{lid}",
+                        help={"open": t("টাকা পেলে চাপুন", "Tap when the money is paid"),
+                              "none": t("টাকা দেয়নি / পেমেন্ট সমস্যা", "Not paid / payment problem"),
+                              "solved": t("শোধ হয়েছে — ভুল হলে চাপুন", "Paid — tap if this was a mistake")}[state],
                         on_click=on_issue, args=(not issue,))
         d.button("✕", key=f"rm_{lid}", help=t("সরান", "Remove"), on_click=on_remove, disabled=not editable)
         n, qm, qv, qp, pr = st.columns([4.0, 0.7, 1.0, 0.7, 2.2], vertical_alignment="center")
@@ -519,6 +530,93 @@ def cover_status(issue: bool, covered: float, total: float):
                 f"{t('✓ শোধ — টাকা জমা থেকে', '✓ Paid — from money received')}</span>"), True
     return (f"<br><span style='font-size:.88rem;color:#8A4B00;font-weight:600'>"
             f"{t(f'আংশিক শোধ {money(covered)} — বাকি {money(total - covered)}', f'Part paid {money(covered)} — {money(total - covered)} left')}</span>"), False
+
+
+# --------------------------------------------------------------------------
+# ⚠ button: same rule everywhere
+#   no ⚠  -> turn it on
+#   ⚠ open (money still due) -> ask "বাকি ৳x পেয়েছেন?" -> records only what is due
+#   ⚠ solved -> ask whether to turn it on again (cancels the automatic payment)
+# --------------------------------------------------------------------------
+def issue_click(c: sv.Ctx, row: dict):
+    state = sv.issue_state(row)
+    if state == "none":
+        try:
+            sv.update_line(c, row, issue=sv.YES)
+        except Exception:
+            flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+        return
+    st.session_state["_issue_dialog"] = {"mode": "settle" if state == "open" else "reopen", "line": dict(row)}
+
+
+def ask_part_pay(row: dict):
+    st.session_state["_issue_dialog"] = {"mode": "part", "line": dict(row)}
+
+
+@st.dialog(" ")
+def _issue_dialog(mode: str, line: dict):
+    c = ctx()
+    who = line.get("party_name") or sv.NORMAL
+    left = sv.line_remaining(c, line)
+    st.markdown(f"**{who}** · {line.get('product_name', '')} · {date_label(line.get('date', ''))}")
+    if mode == "settle":
+        st.markdown(f"<div style='font-size:1.3rem'>{t('বাকি', 'Still due')} <b class='nm-due'>{money(left)}</b> "
+                    f"{t('পেয়েছেন?', 'received?')}</div>", unsafe_allow_html=True)
+        st.caption(t("হ্যাঁ চাপলে শুধু এই বাকি টাকাটা আজ পাওয়া হিসেবে লেখা হবে।",
+                     "Yes records only this remaining amount as received today."))
+        a, b = st.columns(2)
+        if a.button(t("✅ হ্যাঁ, পেয়েছি", "✅ Yes, received"), type="primary", width="stretch", key="dlg_yes"):
+            try:
+                amt = sv.settle_line(c, line)
+                flash("ok", t(f"✅ শোধ হয়েছে — {who}: {money(amt)}", f"✅ Paid — {who}: {money(amt)}"))
+            except Exception:
+                flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+            st.rerun()
+        if b.button(t("না", "No"), width="stretch", key="dlg_no"):
+            st.rerun()
+    elif mode == "reopen":
+        sp = sv.settle_payments(c, line["id"])
+        if len(sp):
+            st.markdown(t(f"আবার ⚠ চালু করবেন? এই পণ্যের জন্য লেখা **{money(sp['amount'].sum())} টাকা জমা** বাতিল হবে।",
+                          f"Turn ⚠ on again? The **{money(sp['amount'].sum())} received** for this item will be cancelled."))
+            a, b = st.columns(2)
+            if a.button(t("হ্যাঁ, আবার চালু", "Yes, turn on"), type="primary", width="stretch", key="dlg_re_yes"):
+                try:
+                    sv.reopen_line(c, line)
+                    flash("ok", t("⚠ আবার চালু হয়েছে", "⚠ is on again"))
+                except Exception:
+                    flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+                st.rerun()
+            if b.button(t("না", "No"), width="stretch", key="dlg_re_no"):
+                st.rerun()
+        else:
+            st.info(t("এটা ক্রেতার টাকা জমা থেকে শোধ হয়েছে। ভুল হলে খাতায় সেই টাকা জমাটা ঠিক করুন।",
+                      "This was paid from money the buyer gave. If that was wrong, fix that payment in the khata."))
+            if st.button(t("ঠিক আছে", "OK"), width="stretch", key="dlg_ok"):
+                st.rerun()
+    else:  # part payment
+        st.markdown(t(f"এখনো বাকি: **{money(left)}**", f"Still due: **{money(left)}**"))
+        amt = st.number_input(t("কত টাকা দিল?", "How much was paid?"), min_value=0, max_value=int(left) if left else 0,
+                              step=100, value=None, key="dlg_part_amt", placeholder=t("টাকা", "Amount"))
+        note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key="dlg_part_note")
+        if st.button(t("💰 টাকা জমা সেভ করুন", "💰 Save payment"), type="primary", width="stretch", key="dlg_part_save"):
+            if not amt:
+                st.error(t("টাকার পরিমাণ লিখুন।", "Enter an amount."))
+            else:
+                try:
+                    sv.part_pay_line(c, line, amt, note)
+                    rest = left - amt
+                    flash("ok", t(f"✅ জমা হয়েছে {money(amt)} — বাকি {money(rest)}", f"✅ Saved {money(amt)} — {money(rest)} left"))
+                except Exception:
+                    flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+                st.rerun()
+
+
+def issue_dialogs():
+    """Opens a pending ⚠ question. Called once per page run (from app.py)."""
+    req = st.session_state.pop("_issue_dialog", None)
+    if req:
+        _issue_dialog(req["mode"], req["line"])
 
 
 def reset_keys(prefix: str):

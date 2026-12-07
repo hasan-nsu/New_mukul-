@@ -120,6 +120,11 @@ app applies it to their oldest dues first (old khata balance, then the oldest �
 items show "✓ শোধ — টাকা জমা থেকে" and leave the payment issue list; a part-covered item shows how
 much is still left. Extra money becomes an advance (অগ্রিম) for their next ⚠ items.
 
+**Turning ⚠ off** always asks "বাকি ৳… পেয়েছেন?". Yes records only what is still due on that item
+as money received today (never the whole price again if part was already paid). If it was a mistake,
+tap the green ✓ and turn ⚠ on again: the automatic payment is cancelled. On the পেমেন্ট সমস্যা page,
+💰 next to an item records a part payment (useful for normal customers, who have no khata).
+
 **📋 হিসাবের খাতা (Matin only).** Pick any date to see every sale or every stock-in of that day.
 Change quantity, price/cost, ⚠ or notes, delete an item, or add something that was forgotten that day.
 Stock, khatas, payment issues, closing and dashboard all follow automatically. Every change is in the
