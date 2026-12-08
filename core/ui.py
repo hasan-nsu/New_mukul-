@@ -181,6 +181,7 @@ div.stButton > button:active {transform: scale(.97);}
 div.stButton > button p {font-size: 1rem; font-weight: 600; line-height: 1.3;}
 div.stButton > button[kind="primary"] {background:#0E4D4A; border-color:#0E4D4A;}
 div.stButton > button[kind="primary"]:hover {background:#0B3F3C;}
+[data-testid="stFormSubmitButton"] button[kind*="primary"] {background:#0E4D4A; border-color:#0E4D4A; min-height:2.8rem; border-radius:11px;}
 [data-testid="stMetricValue"] {font-size: 1.55rem;}
 .nm-total {font-size: 2rem; font-weight: 700; line-height:1.1;}
 .nm-due {color: #B3261E; font-weight: 700;}
@@ -212,6 +213,92 @@ li[role="option"][aria-selected="true"], li[role="option"]:hover {outline:2px so
 [class*="st-key-qt_"] input {text-align:center; font-weight:700; font-size:1.15rem; padding:0 2px;}
 [class*="st-key-pr_"] input {font-size:1.1rem; font-weight:700;}
 [class*="st-key-who_"] button {justify-content:space-between;}
+/* --- product line: one clear card --- */
+[class*="st-key-line_"] {background:#fff !important; border:1px solid #DCE8E4 !important; border-radius:14px !important;
+  box-shadow:0 1px 2px rgba(14,77,74,.05), 0 4px 14px rgba(14,77,74,.05); padding:.85rem 1rem .8rem 1.05rem !important; gap:.6rem !important;}
+[class*="st-key-line_"]:hover {box-shadow:0 2px 4px rgba(14,77,74,.07), 0 8px 22px rgba(14,77,74,.09);}
+.nm-lhead {display:flex; justify-content:space-between; align-items:center; gap:12px; padding:2px 2px 0; line-height:1.6;}
+.nm-ltot {font-weight:700; font-size:1.2rem; color:#0E4D4A; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.nm-ltot-0 {color:#A9B7B4; font-weight:600;}
+[class*="st-key-line_"] input {background:#F6FAF8 !important;}
+[class*="st-key-line_"] [data-baseweb="input"], [class*="st-key-line_"] [data-baseweb="base-input"] {border-radius:10px !important;}
+[class*="st-key-line_"] [class*="st-key-pr_"] input {background:#fff !important; color:#0E4D4A;}
+[class*="st-key-line_"] [class*="st-key-pr_"] [data-baseweb="input"] {border:1.5px solid #9CC9B8 !important;}
+[class*="st-key-line_"] [class*="st-key-pr_"] input::placeholder {color:#7FA69A; font-weight:600;}
+[class*="st-key-line_"] [class*="st-key-qt_"] input {background:#fff !important;}
+[class*="st-key-line_"] div.stButton > button {min-height:2.5rem;}
+[class*="st-key-line_"] [class*="st-key-iss_"] button, [class*="st-key-line_"] [class*="st-key-rm_"] button {width:2.7rem !important; min-width:2.7rem;}
+[class*="st-key-iss_off_"] button {background:#fff !important; border:1.5px solid #E3EAE8 !important;}
+.nm-title {color:#16302E;}
+.nm-pill {display:inline-block; font-size:.8rem; font-weight:600; border-radius:8px; padding:1px 9px; margin:2px 0 2px 4px;
+  border:1px solid; white-space:nowrap; vertical-align:middle; line-height:1.55;}
+.nm-pill-ok {background:#E8F5EE; color:#14663F; border-color:#B7DDC6;}
+.nm-pill-due {background:#FDECEA; color:#B3261E; border-color:#F2B8B5; font-weight:700;}
+[class*="st-key-liss_"] button {min-height:2.1rem !important; padding:2px 14px !important; border-radius:9px !important; width:auto !important; margin-left:auto; display:flex;}
+[class*="st-key-liss_"] button p {font-size:.88rem !important;}
+/* ================= design polish (look only) ================= */
+/* top menu: current page gets a saffron underline */
+header[data-testid="stHeader"] a {border-radius:10px !important; transition:background .15s ease;}
+header[data-testid="stHeader"] a:hover {background:rgba(255,255,255,.09) !important;}
+header[data-testid="stHeader"] a[aria-current="page"] {box-shadow: inset 0 -3px 0 #F2A33A;}
+a[data-nm-badge]::after {content:attr(data-nm-badge); display:inline-grid; place-items:center; min-width:1.3rem; height:1.3rem;
+  padding:0 5px; margin-left:6px; border-radius:999px; background:#E5484D; color:#fff; font-size:.74rem; font-weight:700;
+  line-height:1.3rem; box-shadow:0 0 0 2px #0E4D4A; animation:nmPop .4s ease both;}
+@keyframes nmPop {0%{transform:scale(.4)} 70%{transform:scale(1.15)} 100%{transform:none}}
+.nm-badge {display:inline-grid; place-items:center; min-width:1.25rem; height:1.25rem; padding:0 5px; margin-left:6px;
+  border-radius:999px; background:#E5484D; color:#fff !important; font-size:.72rem; font-weight:700; line-height:1;
+  box-shadow:0 0 0 2px #0E4D4A; vertical-align:middle;}
+/* page fade-in */
+.block-container {animation: nmIn .35s ease both;}
+/* white cards: soft shadow, same corners everywhere */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {
+  border-color:#DCE8E4 !important; box-shadow:0 1px 2px rgba(14,77,74,.04), 0 6px 20px rgba(14,77,74,.05);}
+/* number boxes at the top of pages */
+[data-testid="stMetric"] {background:#fff; border:1px solid #DCE8E4; border-left:4px solid #0E4D4A; border-radius:14px;
+  padding:.7rem 1rem; box-shadow:0 1px 2px rgba(14,77,74,.04), 0 6px 18px rgba(14,77,74,.05);}
+[data-testid="stMetricLabel"] p {color:#5B6B69 !important; font-size:.9rem !important;}
+[data-testid="stMetricValue"] {color:#13201F; font-weight:700;}
+/* messages */
+[data-testid="stAlert"] {border-radius:12px;}
+[data-testid="stAlertContentSuccess"], [data-testid="stAlertContentError"], [data-testid="stAlertContentWarning"], [data-testid="stAlertContentInfo"] {font-weight:500;}
+[data-testid="stToast"] {border-radius:12px; border-left:4px solid #1b7f4b; box-shadow:0 10px 30px rgba(14,77,74,.18);}
+/* inputs */
+[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {border-radius:10px !important;}
+[data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within {box-shadow:0 0 0 3px rgba(27,127,75,.15);}
+/* expanders */
+[data-testid="stExpander"] details {border-radius:12px !important; border-color:#DCE8E4 !important; background:#fff;}
+[data-testid="stExpander"] summary:hover {background:#F4FAF7;}
+/* segmented buttons and pills */
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind*="Active"] {font-weight:700;}
+/* tables */
+[data-testid="stDataFrame"] {border:1px solid #DCE8E4; border-radius:12px; overflow:hidden; background:#fff;}
+/* product buttons */
+[class*="st-key-pb_"] button, [class*="st-key-pbuy_"] button {border-radius:12px !important; text-align:left; justify-content:flex-start;
+  box-shadow:0 1px 2px rgba(14,77,74,.05);}
+[class*="st-key-pb_"] button p, [class*="st-key-pbuy_"] button p {text-align:left;}
+/* bill footer: one clear bar */
+.st-key-bill_foot {background:#F1F8F5 !important; border:1px solid #CFE3DA !important; border-radius:14px !important; padding:.7rem 1rem !important;}
+/* "who bought what" cards */
+[class*="st-key-sumcard_"] {border-left:4px solid #1b7f4b !important;}
+[class*="st-key-sumcard_"][class*="_due"] {border-left-color:#B3261E !important;}
+/* empty pages */
+.nm-empty {text-align:center; padding:42px 12px; color:#5B6B69;}
+.nm-empty .nm-empty-ic {width:64px; height:64px; margin:0 auto 10px; border-radius:50%; background:#E2F0EB;
+  display:grid; place-items:center; font-size:30px;}
+.nm-empty b {display:block; color:#16302E; font-size:1.05rem; margin-bottom:2px;}
+/* login */
+.st-key-login_card {background:#fff !important; border:1px solid #DCE8E4 !important; border-radius:22px !important;
+  padding:1.4rem 1.6rem 1.6rem !important; box-shadow:0 20px 50px rgba(14,77,74,.12); margin-top:1.2rem;}
+[class*="st-key-lu_"] button {min-height:4.2rem !important; border-radius:16px !important;}
+[class*="st-key-lu_"] button p {font-size:1.05rem !important;}
+/* phone: keep a product line compact */
+@media (max-width: 640px) {
+  .block-container {padding-left:.6rem; padding-right:.6rem;}
+  [class*="st-key-line_"] [data-testid="stHorizontalBlock"] {flex-wrap:wrap !important; gap:.4rem !important;}
+  [class*="st-key-line_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 2.9rem !important; min-width:2.9rem !important; width:auto !important;}
+  [class*="st-key-line_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {flex-basis:100% !important;}
+  [class*="st-key-line_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(5) {flex-basis:7rem !important;}
+}
 @keyframes nmIn {from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
 @keyframes nmFlash {0%{box-shadow:0 0 0 4px rgba(46,160,110,.45); background:#E3F6EC} 100%{box-shadow:0 0 0 0 rgba(46,160,110,0)}}
 @keyframes nmGlow {50%{box-shadow:0 0 0 5px rgba(211,47,47,.45); border-color:#D32F2F}}
@@ -244,6 +331,12 @@ def flash(kind: str, msg: str):
     st.session_state["_flash"] = (kind, msg)
 
 
+def empty_state(icon: str, title: str, hint: str = ""):
+    """A friendly picture + one line instead of a blank space."""
+    st.markdown(f"<div class='nm-empty'><div class='nm-empty-ic'>{icon}</div><b>{title}</b>{hint}</div>",
+                unsafe_allow_html=True)
+
+
 def save_failed_msg():
     st.error(t("❌ সেভ হয়নি — ইন্টারনেট সমস্যা। একটু পরে আবার চেষ্টা করুন। (লেখা সব রাখা আছে)",
                "❌ Not saved — internet problem. Try again in a moment. (Your entry is kept)"))
@@ -274,7 +367,7 @@ PAGE_JS = r"""
 
   // 🎤 voice typing for note boxes (Chrome / Edge)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var NOTE = '[class*="st-key-nt_"] input, [class*="_note"] input, .st-key-ex_newcat input';
+  var NOTE = '[class*="st-key-nt_"] input, [class*="_note"] input, [class*="st-key-ex_newcat"] input';
   var setVal = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   window.__nmInsert = function(el, text){
     el.focus();
@@ -322,7 +415,14 @@ PAGE_JS = r"""
       }
     });
   }
-  function scan(){ d.querySelectorAll(NOTE).forEach(addMic); colourOptions(); }
+  // red circle with the number of open payment issues on the menu
+  function badge(){
+    var n = d.documentElement.getAttribute('data-nm-issues') || '';
+    d.querySelectorAll('header a[href$="/issues"], [data-testid="stSidebarNav"] a[href$="/issues"]').forEach(function(a){
+      if ((a.dataset.nmBadge || '') !== n) { if (n) a.dataset.nmBadge = n; else delete a.dataset.nmBadge; }
+    });
+  }
+  function scan(){ d.querySelectorAll(NOTE).forEach(addMic); colourOptions(); badge(); }
   new MutationObserver(function(){ scan(); }).observe(d.body, {childList: true, subtree: true});
   scan();
 })();
@@ -333,11 +433,13 @@ def focus_script():
     import json
     target = st.session_state.pop("_focus", "")
     voice_lang = "en-US" if lang() == "en" else "bn-BD"
+    n_iss = st.session_state.get("_n_issues", 0)
     cats = [[name, strong, light] for name, strong, light, _ in CAT_COLORS + [OTHER_COLOR]]
     js = """
 <script>
 const d = window.parent.document;
 d.documentElement.setAttribute('data-nm-lang', %s);
+d.documentElement.setAttribute('data-nm-issues', %s);
 if (!d.getElementById('nm-page-js')) {
   const s = d.createElement('script'); s.id = 'nm-page-js'; s.textContent = %s; d.head.appendChild(s);
 }
@@ -351,7 +453,7 @@ if (target) {
   };
   setTimeout(go, 120);
 }
-</script>""" % (json.dumps(voice_lang), json.dumps(PAGE_JS.replace("__NM_CATS__", json.dumps(cats, ensure_ascii=False))),
+</script>""" % (json.dumps(voice_lang), json.dumps(qty(n_iss) if n_iss else ""), json.dumps(PAGE_JS.replace("__NM_CATS__", json.dumps(cats, ensure_ascii=False))),
        json.dumps(target) if target else "null")
     with st.container(key="nm_js"):
         if hasattr(st, "iframe"):
@@ -401,12 +503,14 @@ def product_buttons(c: sv.Ctx, on_pick, key="pb", height=520):
     stock = sv.stock(c)
     order = {pid: i for i, pid in enumerate(sv.best_sellers(c, n=500))}
     p = p.assign(_o=sv.nmap(p["id"], order, 9999)).sort_values(["_o", "name"])
+    faded = []
     with st.container(height=height, border=False):
         cols = st.columns(2)
         for i, (_, r) in enumerate(p.iterrows()):
             have = stock.get(r["id"], 0)
             mn = sv.num(r.get("min_stock", 0))
             if have <= 0:
+                faded.append(f".st-key-{key}_c{cat_code(r['category'])}_{r['id']} button{{opacity:.62}}")
                 st_txt = "🔴 :red[**" + t("স্টক নেই", "Out of stock") + "**]"
             elif have <= mn:
                 st_txt = "🟠 :orange[**" + t(f"স্টক {qty(have)} · কম", f"Stock {qty(have)} · low") + "**]"
@@ -415,6 +519,7 @@ def product_buttons(c: sv.Ctx, on_pick, key="pb", height=520):
             label = f"{r['category']}  \n**{sv.product_title(r)}**  \n{st_txt}"
             cols[i % 2].button(label, key=f"{key}_c{cat_code(r['category'])}_{r['id']}", width="stretch",
                                on_click=on_pick, args=(r["id"],))
+    extra_css("".join(faded))
 
 
 # --------------------------------------------------------------------------
@@ -439,14 +544,18 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
                    f".st-key-line_{lid}{{background:#FFF5F5 !important;border-color:#F2B8B5 !important}}")
         if st.session_state.get("_glow") == lid:
             css.append(f".st-key-pr_{lid} [data-baseweb='input']{{animation:nmGlow 1s ease-in-out 3; border-radius:8px}}")
+    col = cat_color(cat)
+    css.append(f".st-key-line_{lid}{{border-left:5px solid {col[1]} !important}}")
     extra_css("".join(css))
     with st.container(border=True, key=f"line_{lid}"):
-        a, b, cbtn, d = st.columns([6, 2, 0.8, 0.8], vertical_alignment="center")
         who_html = (" " + tag(who)) if who and who != sv.NORMAL else ""
         sub_html = f" <span class='nm-muted'>· {sub}</span>" if sub else ""
-        a.markdown(f"{badge(cat)} <span class='nm-title'>{title}</span>{who_html}{sub_html}", unsafe_allow_html=True)
-        b.markdown(f"<div style='text-align:right;font-weight:700;font-size:1.1rem'>{money(sv.num(qty_v) * sv.num(price_v))}</div>",
-                   unsafe_allow_html=True)
+        line_total = sv.num(qty_v) * sv.num(price_v)
+        tot_cls = "nm-ltot" if line_total > 0 else "nm-ltot nm-ltot-0"
+        st.markdown(f"<div class='nm-lhead'><div>{badge(cat)} <span class='nm-title'>{title}</span>{who_html}{sub_html}</div>"
+                    f"<div class='{tot_cls}'>{money(line_total)}</div></div>", unsafe_allow_html=True)
+        n, qm, qv, qp, pr, cbtn, d = st.columns([4.0, 0.62, 0.95, 0.62, 2.0, 0.72, 0.72],
+                                                vertical_alignment="center", gap="small")
         if show_issue:
             kname = {"open": "on", "none": "off", "solved": "ok"}[state]
             cbtn.button("✓" if state == "solved" else "⚠", key=f"iss_{kname}_{lid}",
@@ -455,7 +564,6 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
                               "solved": t("শোধ হয়েছে — ভুল হলে চাপুন", "Paid — tap if this was a mistake")}[state],
                         on_click=on_issue, args=(not issue,))
         d.button("✕", key=f"rm_{lid}", help=t("সরান", "Remove"), on_click=on_remove, disabled=not editable)
-        n, qm, qv, qp, pr = st.columns([4.0, 0.7, 1.0, 0.7, 2.2], vertical_alignment="center")
         n.text_input("note", value=note_v, key=f"nt_{lid}", label_visibility="collapsed",
                      placeholder=t("লিখুন: নাম, সমস্যা, যেকোনো কিছু…", "Write: name, problem, anything…"),
                      on_change=lambda: on_note(st.session_state.get(f"nt_{lid}", "")), disabled=not editable)
@@ -498,8 +606,9 @@ def money_form(c: sv.Ctx, key: str, party: dict, direction: str):
     id_key = f"{key}_docid"
     if id_key not in st.session_state:
         st.session_state[id_key] = sv.new_id("T")
-    amt = st.number_input(t("টাকার পরিমাণ", "Amount"), min_value=0, step=500, key=f"{key}_amt")
-    note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key=f"{key}_note")
+    rnd = st.session_state.get(f"_round_{key}", 0)   # new boxes after each save, so they come back empty
+    amt = st.number_input(t("টাকার পরিমাণ", "Amount"), min_value=0, step=500, key=f"{key}_amt_{rnd}")
+    note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key=f"{key}_note_{rnd}")
     label = t("💰 টাকা জমা সেভ করুন", "💰 Save money received") if direction == "in" else t("💰 টাকা দেওয়া সেভ করুন", "💰 Save money paid")
     if st.button(label, key=f"{key}_save", type="primary", width="stretch"):
         if amt <= 0:
@@ -518,18 +627,26 @@ def money_form(c: sv.Ctx, key: str, party: dict, direction: str):
         flash("ok", t(f"✅ সেভ হয়েছে — {party['name']}: {money(amt)}", f"✅ Saved — {party['name']}: {money(amt)}"))
         for k in [k for k in st.session_state if k.startswith(f"{key}_")]:
             del st.session_state[k]
+        st.session_state[f"_round_{key}"] = rnd + 1
         st.rerun()
 
 
 def cover_status(issue: bool, covered: float, total: float):
-    """For a ⚠ item: (html text, fully paid from lump sums?)."""
-    if not issue or covered <= 0.5:
+    """For a ⚠ item: (small boxes shown right after the product name, fully paid?).
+    green = part paid, red = still due, green ✓ = fully paid."""
+    if not issue:
         return "", False
     if covered >= total - 0.5:
-        return (f"<br><span class='nm-ok' style='font-size:.88rem'>"
-                f"{t('✓ শোধ — টাকা জমা থেকে', '✓ Paid — from money received')}</span>"), True
-    return (f"<br><span style='font-size:.88rem;color:#8A4B00;font-weight:600'>"
-            f"{t(f'আংশিক শোধ {money(covered)} — বাকি {money(total - covered)}', f'Part paid {money(covered)} — {money(total - covered)} left')}</span>"), False
+        return f" <span class='nm-pill nm-pill-ok'>{t('✓ শোধ', '✓ Paid')}</span>", True
+    part = (f" <span class='nm-pill nm-pill-ok'>{t('আংশিক শোধ', 'Part paid')} {money(covered)}</span>"
+            if covered > 0.5 else "")
+    return part + f" <span class='nm-pill nm-pill-due'>{t('বাকি', 'Due')} {money(total - covered)}</span>", False
+
+
+def unit_price_note(qty_v, price_v) -> str:
+    """'৩ × ৳৪,৫০০' under the total when more than one was sold."""
+    return (f"<div class='nm-muted' style='text-align:right;font-size:.8rem'>{qty(qty_v)} × {money(price_v)}</div>"
+            if sv.num(qty_v) > 1 else "")
 
 
 # --------------------------------------------------------------------------
@@ -620,8 +737,16 @@ def issue_dialogs():
 
 
 def reset_keys(prefix: str):
+    """Clear a form after saving. The round number makes the boxes brand new,
+    so the browser can't put the old value back."""
     for k in [k for k in st.session_state if k.startswith(prefix)]:
         del st.session_state[k]
+    st.session_state[f"_round_{prefix}"] = st.session_state.get(f"_round_{prefix}", 0) + 1
+
+
+def fkey(prefix: str, name: str) -> str:
+    """Widget key for a form that is cleared with reset_keys(prefix)."""
+    return f"{prefix}{name}__r{st.session_state.get(f'_round_{prefix}', 0)}"
 
 
 def items_display(text: str) -> str:

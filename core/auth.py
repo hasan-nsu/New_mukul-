@@ -69,11 +69,11 @@ def logout():
 
 def login_screen():
     users = config.users()
-    _, mid, _ = st.columns([1, 2, 1])
-    with mid:
+    _, mid0, _ = st.columns([1, 1.6, 1])
+    with mid0.container(key="login_card"):
         from .ui import LOGO_SVG
-        big = LOGO_SVG.replace('width="42" height="42"', 'width="84" height="84"')
-        st.markdown(f"<div style='display:flex;justify-content:center;margin-top:1rem'>{big}</div>"
+        big = LOGO_SVG.replace('width="42" height="42"', 'width="76" height="76"')
+        st.markdown(f"<div style='display:flex;justify-content:center;margin-top:.2rem;filter:drop-shadow(0 8px 16px rgba(242,163,58,.35))'>{big}</div>"
                     f"<h1 style='text-align:center;margin:.3rem 0 0;font-family:Inter;letter-spacing:.08em;color:#0E4D4A'>NME</h1>"
                     f"<h3 style='text-align:center;margin:0;color:#0E4D4A'>{app_name()}</h3>", unsafe_allow_html=True)
         st.markdown(f"<p style='text-align:center' class='nm-muted'>{t('দোকানের হিসাব', 'Shop accounts')}</p>",

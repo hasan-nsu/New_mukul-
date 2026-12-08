@@ -47,6 +47,7 @@ def page():
 
     if not len(iss):
         st.success(t("কোনো পেমেন্ট সমস্যা নেই ✓", "No payment issues ✓"))
+        ui.empty_state("✅", t("সব টাকা পাওয়া গেছে", "All money received"))
         return
 
     all_lines = sv.with_cover(c, sv.lines(c))
@@ -70,16 +71,16 @@ def page():
                     for _, x in full.iterrows():
                         x = x.to_dict()
                         on = x["issue"] == sv.YES
-                        cols = st.columns([4, 1.2, 1.4, 1.5], vertical_alignment="center")
+                        cols = st.columns([5.2, 1.5, 1.5], vertical_alignment="center")
                         status, fully = ui.cover_status(on, x.get("covered", 0), x["line_total"])
                         style = "color:#8A4B00;font-weight:600" if on and not fully else ""
                         note = f"<br><span class='nm-muted'>{t('নোট', 'Note')}: {x['note']}</span>" if x["note"] else ""
                         cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
-                        cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
-                        cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
+                        cols[1].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>"
+                                         + ui.unit_price_note(x['qty'], x['price']), unsafe_allow_html=True)
                         state = sv.issue_state(x)
                         label = {"open": t("⚠ চালু", "⚠ On"), "none": t("বন্ধ", "Off"), "solved": t("✓ শোধ", "✓ Paid")}[state]
-                        b1, b2 = cols[3].columns(2) if state == "open" else (cols[3], None)
+                        b1, b2 = cols[2].columns([1.6, 1]) if state == "open" else (cols[2], None)
                         b1.button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
                                   help=t("টাকা পেলে চাপুন — শুধু বাকিটা লেখা হবে", "Tap when paid — only what is due is recorded"),
                                   on_click=lambda x=x: ui.issue_click(c, x))

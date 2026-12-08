@@ -130,6 +130,8 @@ Change quantity, price/cost, ⚠ or notes, delete an item, or add something that
 Stock, khatas, payment issues, closing and dashboard all follow automatically. Every change is in the
 change log. The স্টক ইন page also has a date box, so anyone can enter yesterday's stock.
 
+**📄 PDF of a date.** On হিসাবের খাতা, the **📄 PDF ডাউনলোড** button makes an A4 PDF of the chosen date: sales with ⚠ status (paid / part paid / due), "who bought what", stock in with buying prices, and expenses. It is made only when you press the button. Because it shows buying prices, it is on the owner-only page. Bangla letters are joined correctly using the Noto Sans Bengali font in `static/fonts` (free licence, see `static/FONT-LICENSE.txt`); the extra packages `fpdf2` and `uharfbuzz` are in `requirements.txt`, so Streamlit Cloud installs them by itself.
+
 **⚠ = not paid / payment problem.** The item still counts as a sale, but its amount is a due until
 ⚠ is turned off. For a regular buyer it is part of their khata. Turning ⚠ off on any page
 (day bill, khata, payment issue page) solves it everywhere, and that money counts in the cash box

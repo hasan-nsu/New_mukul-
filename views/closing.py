@@ -63,7 +63,7 @@ def _cash_box(c, d, s):
         if not st.toggle(t("আবার দিন শেষ করুন (পুরনোটাও রেকর্ডে থাকবে)", "Close again (the old one stays on record)"), key="cl_again"):
             return
 
-    counted = st.number_input(t("বাক্সে গুনে কত পেলেন?", "How much did you count in the box?"), min_value=0, step=100, key=f"cl_counted_{d}")
+    counted = st.number_input(t("বাক্সে গুনে কত পেলেন?", "How much did you count in the box?"), min_value=0, step=100, key=ui.fkey("cl_", f"counted_{d}"))
     diff = counted - s["expected"]
     if counted:
         if abs(diff) < 1:
@@ -73,8 +73,8 @@ def _cash_box(c, d, s):
         else:
             st.warning(t(f"🟡 বেশি আছে: {money(diff)}", f"🟡 Extra {money(diff)}"))
     left = st.number_input(t("কাল সকালের জন্য বাক্সে কত রেখে যাচ্ছেন?", "How much are you leaving in the box for tomorrow?"),
-                           min_value=0, step=100, key=f"cl_left_{d}")
-    note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key=f"cl_note_{d}",
+                           min_value=0, step=100, key=ui.fkey("cl_", f"left_{d}"))
+    note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key=ui.fkey("cl_", f"note_{d}"),
                          placeholder=t("যেমন: ৫০০০ টাকা মালিককে দেওয়া হয়েছে", "e.g. 5000 handed to owner"))
     if st.button(t("🌙 দিন শেষ সেভ করুন", "🌙 Save day closing"), type="primary", width="stretch", key="cl_save"):
         try:
@@ -102,12 +102,12 @@ def _expenses(c, d, s):
     other = t("✏️ অন্যান্য / নতুন", "✏️ Other / new")
     used = list(c.read("expenses")["category"]) if len(c.read("expenses")) else []
     cats = list(dict.fromkeys([x for x in config.EXPENSE_CATS if x != "অন্যান্য"] + [x for x in used if x and x != "অন্যান্য"]))
-    cat = st.pills(t("কিসের খরচ?", "What for?"), cats + [other], key="ex_cat")
+    cat = st.pills(t("কিসের খরচ?", "What for?"), cats + [other], key=ui.fkey("ex_", "cat"))
     if cat == other:
         cat = st.text_input(t("কিসের খরচ? লিখুন (পরের বার বাটন হয়ে থাকবে)", "What was it for? (it becomes a button next time)"),
-                            key="ex_newcat", placeholder=t("যেমন: মিস্ত্রি, পার্সেল…", "e.g. mechanic, parcel…")).strip()
-    amt = st.number_input(t("টাকা", "Amount"), min_value=0, step=10, key="ex_amt")
-    note = st.text_input(t("নোট / মন্তব্য", "Note / comment"), key="ex_note",
+                            key=ui.fkey("ex_", "newcat"), placeholder=t("যেমন: মিস্ত্রি, পার্সেল…", "e.g. mechanic, parcel…")).strip()
+    amt = st.number_input(t("টাকা", "Amount"), min_value=0, step=10, key=ui.fkey("ex_", "amt"))
+    note = st.text_input(t("নোট / মন্তব্য", "Note / comment"), key=ui.fkey("ex_", "note"),
                          placeholder=t("বিস্তারিত লিখুন (ঐচ্ছিক)", "Details (optional)"))
     if st.button(t("✅ খরচ সেভ করুন", "✅ Save expense"), key="ex_save", width="stretch"):
         if not cat or amt <= 0:

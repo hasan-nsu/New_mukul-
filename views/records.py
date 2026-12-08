@@ -39,7 +39,16 @@ def page():
     if top[3].button("›", key="rec_next", width="stretch", help=t("পরের দিন", "Next day"), disabled=d >= sv.today()):
         st.session_state["rec_date"] = (_date.fromisoformat(d) + timedelta(days=1)).isoformat()
         st.rerun()
-    top[4].markdown(f"<div style='font-weight:700;font-size:1.1rem'>{ui.date_label(d, with_day=True)}</div>", unsafe_allow_html=True)
+    t1, t2 = top[4].columns([1.5, 1], vertical_alignment="center")
+    t1.markdown(f"<div style='font-weight:700;font-size:1.1rem'>{ui.date_label(d, with_day=True)}</div>", unsafe_allow_html=True)
+
+    def make_pdf(d=d):
+        from core import pdf
+        return pdf.day_pdf(c, d)
+    t2.download_button(t("📄 PDF ডাউনলোড", "📄 Download PDF"), data=make_pdf, file_name=f"NME-{c.shop}-{d}.pdf",
+                       mime="application/pdf", key=f"rec_pdf_{d}", on_click="ignore", width="stretch",
+                       help=t("এই তারিখের বিক্রি, বাকি, স্টক ইন ও খরচ — প্রিন্ট বা রেখে দেওয়ার জন্য",
+                              "Sales, dues, stock in and expenses of this date — to print or keep"))
 
     if v == views[0]:
         _sales(c, d)
@@ -78,7 +87,7 @@ def _sales(c, d):
     with left:
         with st.container(height=560, border=False):
             if not len(shown):
-                st.caption(t("এই তারিখে কোনো বিক্রি নেই।", "No sales on this date."))
+                ui.empty_state("📭", t("এই তারিখে কোনো বিক্রি নেই", "No sales on this date"))
             for _, r in shown.sort_values("time").iterrows():
                 row = r.to_dict()
                 ui.line_row(
@@ -89,10 +98,8 @@ def _sales(c, d):
                     on_note=lambda v, row=row: _safe(sv.update_line, c, row, note=v),
                     on_issue=lambda v, row=row: ui.issue_click(c, row),
                     on_remove=lambda row=row: _safe(sv.delete_line, c, row),
-                    sub=f"{ui.digits(row['time'])} · {row['staff']}" + (
-                        (" · " + (t("✓ টাকা জমা থেকে শোধ", "✓ paid from money received") if row["covered"] >= row["line_total"] - 0.5
-                                  else t(f"আংশিক শোধ {money(row['covered'])}", f"part paid {money(row['covered'])}")))
-                        if row["issue"] == sv.YES and row["covered"] > 0.5 else ""))
+                    sub=f"{ui.digits(row['time'])} · {row['staff']}</span>"
+                        + ui.cover_status(row["issue"] == sv.YES, row["covered"], row["line_total"])[0] + "<span>")
     with right:
         with st.container(border=True):
             st.markdown(f"**{t('➕ এই তারিখে বিক্রি যোগ করুন', '➕ Add a sale on this date')}**")
@@ -140,7 +147,7 @@ def _stock(c, d):
     with left:
         with st.container(height=560, border=False):
             if not len(p):
-                st.caption(t("এই তারিখে কোনো স্টক ইন নেই।", "No stock in on this date."))
+                ui.empty_state("📦", t("এই তারিখে কোনো স্টক ইন নেই", "No stock in on this date"))
             for _, h in p.sort_values("time").iterrows():
                 h = h.to_dict()
                 its = items[items["purchase_id"] == h["id"]] if len(items) else items
@@ -188,15 +195,15 @@ def _stock(c, d):
             sup = st.selectbox(t("কার কাছ থেকে কেনা?", "Bought from?"), list(names), format_func=names.get, key="rs_sup")
             prods = sv.products(c)
             labels = {r["id"]: ui.search_label(r) for _, r in prods.iterrows()}
-            pid = st.selectbox(t("পণ্য", "Product"), list(labels), format_func=labels.get, index=None, key="rs_pid",
+            pid = st.selectbox(t("পণ্য", "Product"), list(labels), format_func=labels.get, index=None, key=ui.fkey("rs_", "pid"),
                                placeholder=t("লিখুন: walton, ৫৬…", "Type: walton, 56…"))
             q1, q2 = st.columns(2)
-            qn = q1.number_input(t("পরিমাণ", "Qty"), min_value=1, step=1, value=1, key="rs_qty")
-            cost = q2.number_input(t("কেনা দাম", "Cost"), min_value=0, step=50, value=None, key="rs_cost", placeholder=t("দাম", "Cost"))
+            qn = q1.number_input(t("পরিমাণ", "Qty"), min_value=1, step=1, value=1, key=ui.fkey("rs_", "qty"))
+            cost = q2.number_input(t("কেনা দাম", "Cost"), min_value=0, step=50, value=None, key=ui.fkey("rs_", "cost"), placeholder=t("দাম", "Cost"))
             paid = 0
             if sup != "__none__":
-                paid = st.number_input(t("এখন কত দিলেন?", "Paid now"), min_value=0, step=500, value=0, key="rs_paid")
-            note = st.text_input(t("নোট", "Note"), key="rs_note", placeholder=t("যেমন: ২টা রিপেয়ারে", "e.g. 2 sent for repair"))
+                paid = st.number_input(t("এখন কত দিলেন?", "Paid now"), min_value=0, step=500, value=0, key=ui.fkey("rs_", "paid"))
+            note = st.text_input(t("নোট", "Note"), key=ui.fkey("rs_", "note"), placeholder=t("যেমন: ২টা রিপেয়ারে", "e.g. 2 sent for repair"))
             if st.button(t("✅ যোগ করুন", "✅ Add"), type="primary", width="stretch", key="rs_save"):
                 if not pid or not cost:
                     st.error(t("পণ্য আর কেনা দাম দিন।", "Choose a product and enter the cost."))

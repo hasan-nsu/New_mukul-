@@ -80,7 +80,7 @@ pages = {
     "sales": st.Page(sales.page, title=t("দিনের বিল", "Day bill"), icon="🧾", url_path="bill", default=True),
     "buyers": st.Page(parties.buyers_page, title=t("ক্রেতা ও বাকি", "Buyers & dues"), icon="👥", url_path="buyers"),
     "suppliers": st.Page(parties.suppliers_page, title=t("স্টক ইন", "Stock in"), icon="📦", url_path="suppliers"),
-    "issues": st.Page(issues.page, title=t("পেমেন্ট সমস্যা", "Payment issues") + (f" ({ui.qty(n_issues)})" if n_issues else ""),
+    "issues": st.Page(issues.page, title=t("পেমেন্ট সমস্যা", "Payment issues"),
                       icon="⚠️", url_path="issues"),
     "products": st.Page(products.page, title=t("পণ্য", "Products"), icon="🗂️", url_path="products"),
     "closing": st.Page(closing.page, title=t("দিন শেষ", "Day closing"), icon="🌙", url_path="closing"),
@@ -90,6 +90,7 @@ if is_admin:
     pages["dashboard"] = st.Page(dashboard.page, title=t("ড্যাশবোর্ড", "Dashboard"), icon="📊", url_path="dashboard")
     pages["admin"] = st.Page(admin.page, title=t("অ্যাডমিন", "Admin"), icon="⚙️", url_path="admin")
 st.session_state["_pages"] = pages
+st.session_state["_n_issues"] = n_issues   # shown as a red circle on the menu
 st.navigation(list(pages.values()), position="top").run()
 ui.issue_dialogs()  # the ⚠ "পেয়েছেন?" question, on every page
 ui.focus_script()   # cursor jumps + 🎤 on note boxes, on every page

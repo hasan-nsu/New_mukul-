@@ -143,9 +143,9 @@ def _bill(c):
                     _row(c, r.to_dict())
         with st.container(height=520, border=False):
             if not len(lines):
-                st.markdown(f"<div style='text-align:center;padding:60px 0' class='nm-muted'>"
-                            f"{t('বাম দিক থেকে পণ্যে চাপুন বা খুঁজুন।<br>দাম লিখে Enter চাপলে আবার খোঁজার ঘরে ফিরে যাবে।', 'Tap or search a product on the left.<br>Type the price and press Enter to go back to search.')}</div>",
-                            unsafe_allow_html=True)
+                ui.empty_state("🧾", t("বিলে এখনো কোনো পণ্য নেই", "No items on the bill yet"),
+                               t("বাম দিক থেকে পণ্যে চাপুন বা খুঁজুন।<br>দাম লিখে Enter চাপলে আবার খোঁজার ঘরে ফিরে যাবে।",
+                                 "Tap or search a product on the left.<br>Type the price and press Enter to go back to search."))
             for _, r in lines.iterrows():
                 _row(c, r.to_dict())
 
@@ -153,7 +153,7 @@ def _bill(c):
         total = lines["line_total"].sum() if len(lines) else 0
         flagged = lines[lines["issue"] == sv.YES]["line_total"].sum() if len(lines) else 0
         items = lines["qty"].sum() if len(lines) else 0
-        f1, f2, f3 = st.columns([1.3, 1, 1.2])
+        f1, f2, f3 = st.container(key="bill_foot").columns([1.3, 1, 1.2])
         f1.markdown(f"<div class='nm-muted'>{t('এই বিলে মোট', 'This bill')} ({ui.qty(items)}{t('টি পণ্য', ' items')})</div>"
                     f"<div class='nm-total'>{money(total)}</div>", unsafe_allow_html=True)
         f2.markdown(f"<div class='nm-muted'>{t('টাকা পাওয়া', 'Received')}</div>"
@@ -195,7 +195,7 @@ def _summary(c):
     lines = sv.with_cover(c, sv.day_lines(c, d))
     st.markdown(f"#### {t('কার কাছে কত', 'Who bought what')} — {ui.date_label(d)}")
     if not len(lines):
-        st.caption(t("এখনো কিছু বিক্রি হয়নি।", "Nothing sold yet."))
+        ui.empty_state("🛒", t("এখনো কিছু বিক্রি হয়নি", "Nothing sold yet"))
         return
     lines = lines.assign(who=lines["party_name"].replace("", sv.NORMAL))
     order = [sv.NORMAL] + [w for w in lines["who"].unique() if w != sv.NORMAL]
@@ -215,7 +215,7 @@ def _summary(c):
                 f"<span style='color:#5B6B69'>{money(r['line_total'])}</span></div>"
                 for _, r in g.iterrows())
             due_html = f"<span style='margin-left:auto' class='nm-due'>{t('বাকি', 'Due')} {money(due)}</span>" if due > 0 else ""
-            with cols[i % 4].container(border=True):
+            with cols[i % 4].container(border=True, key=f"sumcard_{i}_{'due' if due > 0.5 else 'ok'}"):
                 st.markdown(
                     f"<div style='display:flex;align-items:center;gap:8px'><b style='font-size:1.05rem'>{w}</b>"
                     f"<span class='nm-muted' style='margin-left:auto'>{ui.qty(g['qty'].sum())}{t('টি পণ্য', ' items')}</span></div>"

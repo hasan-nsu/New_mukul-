@@ -65,7 +65,7 @@ def _page(kind: str):
         row = bal[bal["id"] == sel] if (sel and len(bal)) else bal.iloc[0:0] if len(bal) else bal
         if not sel or not len(row):
             with st.container(border=True):
-                st.info(t("👈 বাম দিক থেকে একটি নাম চাপুন।", "👈 Tap a name on the left."))
+                ui.empty_state("👈", t("বাম দিক থেকে একটি নাম চাপুন", "Tap a name on the left"))
             return
         _detail(c, kind, row.iloc[0].to_dict())
 
@@ -135,8 +135,8 @@ def _opening(c, kind, party):
     key = f"po_{kind}_{party['id']}"
     if f"{key}_docid" not in st.session_state:
         st.session_state[f"{key}_docid"] = sv.new_id("T")
-    amt = st.number_input(t("পুরনো বাকির পরিমাণ", "Old balance amount"), min_value=0, step=500, key=f"{key}_amt")
-    note = st.text_input(t("নোট", "Note"), value=t("খাতা থেকে", "From paper khata"), key=f"{key}_note")
+    amt = st.number_input(t("পুরনো বাকির পরিমাণ", "Old balance amount"), min_value=0, step=500, key=ui.fkey(key, "_amt"))
+    note = st.text_input(t("নোট", "Note"), value=t("খাতা থেকে", "From paper khata"), key=ui.fkey(key, "_note"))
     if st.button(t("✅ পুরনো বাকি সেভ করুন", "✅ Save old balance"), type="primary", key=f"{key}_save", width="stretch"):
         if amt <= 0:
             st.error(t("টাকার পরিমাণ লিখুন।", "Enter an amount."))
@@ -157,7 +157,7 @@ def _ledger(c, kind, party):
     days = sv.ledger_days(c, party["id"], kind)
     with st.container(height=560, border=False):
         if not days:
-            st.caption(t("এখনো কোনো লেনদেন নেই।", "No transactions yet."))
+            ui.empty_state("📒", t("এখনো কোনো লেনদেন নেই", "No transactions yet"))
         for d in days:
             bal = d["balance"]
             bal_txt = money(bal) if bal >= 0 else t("অগ্রিম ", "Advance ") + money(-bal)
@@ -177,17 +177,17 @@ def _ledger(c, kind, party):
                     title = t(f"📦 {ui.qty(n_items)}টি পণ্য কিনেছি · {money(tot)}", f"📦 Bought {ui.qty(n_items)} items · {money(tot)}")
                 with st.expander(title, expanded=False):
                     for x in g:
-                        cols = st.columns([4, 1.3, 1.4, 1.5] if kind == "buyer" else [4, 1.3, 1.4], vertical_alignment="center")
+                        cols = st.columns([5.4, 1.5, 1.0] if kind == "buyer" else [5.4, 1.5], vertical_alignment="center")
                         status, fully = ui.cover_status(x.get("issue") == sv.YES, x.get("covered", 0), x["line_total"])
                         style = "color:#8A4B00;font-weight:600" if x.get("issue") == sv.YES and not fully else ""
                         note = f"<br><span class='nm-muted'>{x['note']}</span>" if x.get("note") else ""
                         cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
-                        cols[1].markdown(f"<div style='text-align:right' class='nm-muted'>{money(x['price'])}</div>", unsafe_allow_html=True)
-                        cols[2].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>", unsafe_allow_html=True)
+                        cols[1].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>"
+                                         + ui.unit_price_note(x['qty'], x['price']), unsafe_allow_html=True)
                         if kind == "buyer":
                             state = sv.issue_state({**x, "remaining": x["line_total"] - x.get("covered", 0)})
                             label = {"open": t("⚠ বাকি", "⚠ Due"), "none": t("দিয়েছে", "Paid"), "solved": t("✓ শোধ", "✓ Paid")}[state]
-                            cols[3].button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
+                            cols[2].button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
                                            on_click=lambda x=x: ui.issue_click(c, {**x, "remaining": x["line_total"] - x.get("covered", 0)}))
                     if kind == "buyer":
                         st.caption(t("টাকা জমা নিলে সেটা আগে পুরনো বাকি থেকে, তারপর সবচেয়ে পুরনো ⚠ পণ্য থেকে শোধ হয়।",
@@ -267,7 +267,7 @@ def _stock_in(c):
             from datetime import date as _date
             hh1, hh2 = st.columns([2, 1.3], vertical_alignment="center")
             hh1.markdown(f"### {t('নতুন স্টক', 'New stock')}")
-            sdate = hh2.date_input(t("তারিখ", "Date"), value=_date.fromisoformat(sv.today()), key="si_date",
+            sdate = hh2.date_input(t("তারিখ", "Date"), value=_date.fromisoformat(sv.today()), key=ui.fkey("si_", "date"),
                                    max_value=_date.fromisoformat(sv.today()), label_visibility="collapsed").isoformat()
             if sdate != sv.today():
                 st.warning(t(f"⚠ এই স্টক {ui.date_label(sdate, with_day=True)} তারিখে সেভ হবে (আগের দিনের)।",
@@ -315,8 +315,8 @@ def _stock_in(c):
                         f"<div class='nm-total'>{money(total)}</div>", unsafe_allow_html=True)
             paid = 0
             if party:
-                paid = f2.number_input(t("এখন কত দিলেন?", "Paid now"), min_value=0, step=500, value=0, key="si_paid")
-            note = f3.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key="si_note")
+                paid = f2.number_input(t("এখন কত দিলেন?", "Paid now"), min_value=0, step=500, value=0, key=ui.fkey("si_", "paid"))
+            note = f3.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key=ui.fkey("si_", "note"))
             if party and total - paid > 0:
                 st.markdown(f"<div class='nm-due'>{party['name']}-{t('কে বাকি থাকবে', ' will be owed')}: {money(total - paid)}</div>",
                             unsafe_allow_html=True)
@@ -333,8 +333,9 @@ def _stock_in(c):
                     except Exception:
                         ui.save_failed_msg()
                         return
-                    for k in ("si_cart", "si_docid", "si_paid", "si_note", "si_date"):
+                    for k in ("si_cart", "si_docid"):
                         st.session_state.pop(k, None)
+                    st.session_state["_round_si_"] = st.session_state.get("_round_si_", 0) + 1   # fresh paid/note/date boxes
                     ui.flash("ok", t(f"✅ স্টক সেভ হয়েছে — {ui.qty(n_items)}টি পণ্য · {money(total)}",
                                      f"✅ Stock saved — {int(n_items)} items · {money(total)}"))
                     st.rerun()

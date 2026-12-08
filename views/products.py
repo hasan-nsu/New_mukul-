@@ -80,15 +80,15 @@ def _new_product(c):
     p = sv.products(c, active_only=False)
     brands = sorted(set(config.DEFAULT_BRANDS) | set(x for x in p["brand"] if x)) if len(p) else config.DEFAULT_BRANDS
     sizes = list(dict.fromkeys(config.DEFAULT_SIZES + [x for x in p["size"] if x])) if len(p) else config.DEFAULT_SIZES
-    cat = _choice(t("১. ধরন", "1. Type"), config.CATEGORIES, "np_cat")
-    brand = _choice(t("২. ব্র্যান্ড", "2. Brand"), brands, "np_brand")
-    size = _choice(t("৩. সাইজ (না থাকলে বাদ দিন)", "3. Size (skip if none)"), sizes, "np_size")
-    model = st.text_input(t("৪. মডেল / বিস্তারিত (ঐচ্ছিক)", "4. Model / details (optional)"), key="np_model")
+    cat = _choice(t("১. ধরন", "1. Type"), config.CATEGORIES, ui.fkey("np_", "cat"))
+    brand = _choice(t("২. ব্র্যান্ড", "2. Brand"), brands, ui.fkey("np_", "brand"))
+    size = _choice(t("৩. সাইজ (না থাকলে বাদ দিন)", "3. Size (skip if none)"), sizes, ui.fkey("np_", "size"))
+    model = st.text_input(t("৪. মডেল / বিস্তারিত (ঐচ্ছিক)", "4. Model / details (optional)"), key=ui.fkey("np_", "model"))
     c1, c2, c3 = st.columns(3)
-    sell = c1.number_input(t("বিক্রয় মূল্য ৳", "Selling price ৳"), min_value=0, step=50, key="np_sell")
-    buy = c2.number_input(t("ক্রয় মূল্য ৳ (জানা থাকলে)", "Buying price ৳ (if known)"), min_value=0, step=50, key="np_buy")
+    sell = c1.number_input(t("বিক্রয় মূল্য ৳", "Selling price ৳"), min_value=0, step=50, key=ui.fkey("np_", "sell"))
+    buy = c2.number_input(t("ক্রয় মূল্য ৳ (জানা থাকলে)", "Buying price ৳ (if known)"), min_value=0, step=50, key=ui.fkey("np_", "buy"))
     mn = c3.number_input(t("সর্বনিম্ন স্টক (এর নিচে গেলে সতর্ক)", "Minimum stock (warn below)"),
-                         min_value=0, step=1, value=2, key="np_min")
+                         min_value=0, step=1, value=2, key=ui.fkey("np_", "min"))
     name = sv.build_name(cat, brand, size, model)
     if not name:
         return
@@ -110,8 +110,7 @@ def _new_product(c):
             ui.save_failed_msg()
             return
         ui.flash("ok", t(f"✅ নতুন পণ্য যোগ হয়েছে: {row['name']}", f"✅ Product added: {row['name']}"))
-        for k in [k for k in st.session_state if k.startswith("np_")]:
-            del st.session_state[k]
+        ui.reset_keys("np_")
         st.rerun()
 
 
