@@ -132,6 +132,10 @@ change log. The স্টক ইন page also has a date box, so anyone can ente
 
 **📄 PDF of a date.** On হিসাবের খাতা, the **📄 PDF ডাউনলোড** button makes an A4 PDF of the chosen date: sales with ⚠ status (paid / part paid / due), "who bought what", stock in with buying prices, and expenses. It is made only when you press the button. Because it shows buying prices, it is on the owner-only page. Bangla letters are joined correctly using the Noto Sans Bengali font in `static/fonts` (free licence, see `static/FONT-LICENSE.txt`); the extra packages `fpdf2` and `uharfbuzz` are in `requirements.txt`, so Streamlit Cloud installs them by itself.
 
+**💰 Money received.** Every time money comes in for dues (old dues, a ⚠ item paid, a part payment) it is listed by name with what it was for and the comment that was typed or spoken. You see it on **দিন শেষ** ("আজ কে কত টাকা দিল"), on **হিসাবের খাতা → 💰 টাকা জমা** (where Matin can also add a forgotten payment for any date, or remove a wrong one), in both PDFs, and the comment shows under the item in the khata. A ⚠ item that is marked and paid on the **same day** is simply a paid sale, so it counts in "আজকের বিক্রিতে টাকা পাওয়া", not in this list.
+
+**🌙 Closing PDF.** On দিন শেষ, **📄 দিন শেষের PDF** downloads the day: cash box, the count, who paid, sales by customer and expenses.
+
 **⚠ = not paid / payment problem.** The item still counts as a sale, but its amount is a due until
 ⚠ is turned off. For a regular buyer it is part of their khata. Turning ⚠ off on any page
 (day bill, khata, payment issue page) solves it everywhere, and that money counts in the cash box

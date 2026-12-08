@@ -23,8 +23,8 @@ def page():
         st.error(t("এই পাতা শুধু মালিকের জন্য।", "This page is for the owner only."))
         return
     ui.flash_show()
-    views = [t("🧾 বিক্রি", "🧾 Sales"), t("📦 স্টক ইন", "📦 Stock in")]
-    top = st.columns([1.6, 0.4, 1.6, 0.4, 2.2], vertical_alignment="center")
+    views = [t("🧾 বিক্রি", "🧾 Sales"), t("💰 টাকা জমা", "💰 Money in"), t("📦 স্টক ইন", "📦 Stock in")]
+    top = st.columns([2.3, 0.4, 1.5, 0.4, 2.1], vertical_alignment="center")
     with top[0]:
         v = st.segmented_control(" ", views, default=views[0], key="rec_view", label_visibility="collapsed") or views[0]
     d = st.session_state.get("rec_date", sv.today())
@@ -52,8 +52,94 @@ def page():
 
     if v == views[0]:
         _sales(c, d)
+    elif v == views[1]:
+        _money(c, d)
     else:
         _stock(c, d)
+
+
+# --------------------------------------------------------------------------
+# money received on the date (dues paid: old dues, ⚠ items, part payments)
+# --------------------------------------------------------------------------
+def _remove_money(c, row):
+    try:
+        if row["source"] == "settle" and row["id"]:
+            pays = sv.payments(c)
+            lid = pays.loc[pays["id"] == row["id"], "line_id"]
+            ln = sv.lines(c)
+            hit = ln[ln["id"] == (lid.iloc[0] if len(lid) else "")]
+            if len(hit):
+                sv.reopen_line(c, hit.iloc[0].to_dict())      # the item becomes ⚠ (unpaid) again
+            else:
+                sv.void(c, "টাকা জমা", row["id"], "হিসাবের খাতা থেকে বাতিল")
+        else:
+            sv.void(c, "টাকা জমা", row["id"], "হিসাবের খাতা থেকে বাতিল")
+        ui.flash("ok", t(f"🗑️ বাতিল হয়েছে — {row['who']}: {money(row['amount'])}", f"🗑️ Removed — {row['who']}: {money(row['amount'])}"))
+    except Exception:
+        ui.flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+
+
+def _money(c, d):
+    mi = sv.money_in(c, d)
+    m = st.columns(3)
+    m[0].metric(t("মোট টাকা জমা", "Money received"), money(mi["amount"].sum() if len(mi) else 0))
+    m[1].metric(t("কতজন দিল", "From how many"), ui.qty(mi["who"].nunique() if len(mi) else 0))
+    m[2].metric(t("পুরনো বাকি থেকে", "For old dues"),
+                money(mi[mi["what"] == "পুরনো বাকি / জমা"]["amount"].sum() if len(mi) else 0))
+    st.caption(t("এখানে শুধু বাকির টাকা — ক্রেতা পুরনো বাকি দিলে, ⚠ পণ্যের টাকা পেলে, বা আংশিক দিলে। সাথে সাথে টাকা দেওয়া বিক্রি এখানে নেই।",
+                 "Only money for dues: old dues, ⚠ items paid, part payments. Sales paid on the spot are not here."))
+    left, right = st.columns([2.4, 1], gap="medium")
+    with left:
+        if not len(mi):
+            ui.empty_state("💰", t("এই তারিখে কেউ বাকির টাকা দেয়নি", "No money for dues on this date"))
+        for i, r_ in mi.iterrows():
+            row = r_.to_dict()
+            with st.container(border=True, key=f"mrow_{i}"):
+                a, b, cc = st.columns([5, 1.6, 0.7], vertical_alignment="center")
+                what = ui.money_what(row) if row["what"] == "পুরনো বাকি / জমা" else f"🧾 {ui.money_what(row)}"
+                meta = " · ".join(x for x in (ui.digits(row["time"]), row["staff"],
+                                             row["method"] if row["method"] != config.METHODS[0] else "") if x)
+                a.markdown(f"<b style='font-size:1.05rem'>{row['who']}</b> <span class='nm-muted'>· {meta}</span><br>"
+                           f"<span style='color:#0E4D4A'>{what}</span>"
+                           + (f"<br><span class='nm-lnote'>💬 {row['comment']}</span>" if row["comment"] else ""),
+                           unsafe_allow_html=True)
+                b.markdown(f"<div style='text-align:right;font-weight:700;font-size:1.15rem;color:#14663F'>+ {money(row['amount'])}</div>",
+                           unsafe_allow_html=True)
+                if row["id"]:
+                    cc.button("✕", key=f"rm_mny_{row['id']}", on_click=_remove_money, args=(c, row),
+                              help=t("ভুল হলে বাতিল করুন (⚠ পণ্যের টাকা হলে পণ্যটা আবার ⚠ হবে)",
+                                     "Remove if wrong (for a ⚠ item, the item becomes ⚠ again)"))
+    with right:
+        with st.container(border=True):
+            st.markdown(f"#### ➕ {t('এই তারিখে টাকা জমা যোগ করুন', 'Add money received on this date')}")
+            st.caption(t("ভুলে যাওয়া টাকা জমা এখানে যোগ করুন। পুরনো বাকি থেকে কাটা হবে (সবচেয়ে পুরনো আগে)।",
+                         "Add money you forgot to enter. It comes off the oldest dues first."))
+            bs = sv.parties(c, "buyer")
+            if not len(bs):
+                st.info(t("কোনো ক্রেতা নেই।", "No buyers yet."))
+                return
+            bdf = sv.balances(c, "buyer")
+            bal = dict(zip(bdf["id"], bdf["balance"])) if len(bdf) else {}
+            ids = list(bs["id"])
+            names = dict(zip(bs["id"], bs["name"]))
+            pid = st.selectbox(t("কে দিল?", "Who paid?"), ids, key=ui.fkey("mny_", "who"),
+                               format_func=lambda i: f"{names[i]}  ·  {t('বাকি', 'due')} {money(bal.get(i, 0))}")
+            amt = st.number_input(t("কত টাকা?", "How much?"), min_value=0, step=100, value=None,
+                                  key=ui.fkey("mny_", "amt"), placeholder=t("টাকা", "Amount"))
+            note = st.text_input(t("💬 নোট (ঐচ্ছিক)", "💬 Note (optional)"), key=ui.fkey("mny_", "note"))
+            if st.button(t("💰 টাকা জমা সেভ করুন", "💰 Save money received"), type="primary", width="stretch", key="mny_save"):
+                if not amt:
+                    st.error(t("টাকার পরিমাণ লিখুন।", "Enter an amount."))
+                else:
+                    try:
+                        sv.save_payment(c, sv.new_id("T"), {"id": pid, "name": names[pid]}, "in", amt,
+                                        config.METHODS[0], note, date=d)
+                        ui.reset_keys("mny_")
+                        ui.flash("ok", t(f"✅ জমা হয়েছে — {names[pid]}: {money(amt)} ({ui.date_label(d)})",
+                                         f"✅ Saved — {names[pid]}: {money(amt)} ({ui.date_label(d)})"))
+                    except Exception:
+                        ui.flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
+                    st.rerun()
 
 
 # --------------------------------------------------------------------------
@@ -85,6 +171,7 @@ def _sales(c, d):
 
     left, right = st.columns([2.4, 1], gap="medium")
     with left:
+        pnotes = sv.line_notes(c)
         with st.container(height=560, border=False):
             if not len(shown):
                 ui.empty_state("📭", t("এই তারিখে কোনো বিক্রি নেই", "No sales on this date"))
@@ -99,7 +186,8 @@ def _sales(c, d):
                     on_issue=lambda v, row=row: ui.issue_click(c, row),
                     on_remove=lambda row=row: _safe(sv.delete_line, c, row),
                     sub=f"{ui.digits(row['time'])} · {row['staff']}</span>"
-                        + ui.cover_status(row["issue"] == sv.YES, row["covered"], row["line_total"])[0] + "<span>")
+                        + ui.cover_status(row["issue"] == sv.YES, row["covered"], row["line_total"])[0]
+                        + "".join(f" <span class='nm-lnote'>💬 {n}</span>" for n in pnotes.get(row["id"], [])) + "<span>")
     with right:
         with st.container(border=True):
             st.markdown(f"**{t('➕ এই তারিখে বিক্রি যোগ করুন', '➕ Add a sale on this date')}**")

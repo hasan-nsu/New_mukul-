@@ -176,17 +176,19 @@ def _ledger(c, kind, party):
                 else:
                     title = t(f"📦 {ui.qty(n_items)}টি পণ্য কিনেছি · {money(tot)}", f"📦 Bought {ui.qty(n_items)} items · {money(tot)}")
                 with st.expander(title, expanded=False):
+                    pnotes = sv.line_notes(c) if kind == "buyer" else {}
                     for x in g:
                         cols = st.columns([5.4, 1.5, 1.0] if kind == "buyer" else [5.4, 1.5], vertical_alignment="center")
                         status, fully = ui.cover_status(x.get("issue") == sv.YES, x.get("covered", 0), x["line_total"])
                         style = "color:#8A4B00;font-weight:600" if x.get("issue") == sv.YES and not fully else ""
                         note = f"<br><span class='nm-muted'>{x['note']}</span>" if x.get("note") else ""
-                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
+                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}"
+                                         + ui.pay_notes_html(x.get("id", ""), pnotes), unsafe_allow_html=True)
                         cols[1].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>"
                                          + ui.unit_price_note(x['qty'], x['price']), unsafe_allow_html=True)
                         if kind == "buyer":
                             state = sv.issue_state({**x, "remaining": x["line_total"] - x.get("covered", 0)})
-                            label = {"open": t("⚠ বাকি", "⚠ Due"), "none": t("দিয়েছে", "Paid"), "solved": t("✓ শোধ", "✓ Paid")}[state]
+                            label = {"open": t("⚠ বাকি", "⚠ Due"), "none": t("✓ দিয়েছে", "✓ Paid"), "solved": t("✓ শোধ", "✓ Paid")}[state]
                             cols[2].button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
                                            on_click=lambda x=x: ui.issue_click(c, {**x, "remaining": x["line_total"] - x.get("covered", 0)}))
                     if kind == "buyer":

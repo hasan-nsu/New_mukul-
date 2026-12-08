@@ -67,6 +67,7 @@ def page():
                             f"<b style='color:#B85C00;font-size:1.2rem'>{money(g['remaining'].sum())}</b></div>"
                             f"<div style='color:#8A4B00;font-size:.92rem'>{' · '.join(f'{ui.qty(r.qty)} × {r.product_name}' for r in g.itertuples())}</div>",
                             unsafe_allow_html=True)
+                pnotes = sv.line_notes(c)
                 with st.expander(t("পুরো বিবরণ দেখুন", "See the full details"), expanded=one_day and len(di["who"].unique()) <= 3):
                     for _, x in full.iterrows():
                         x = x.to_dict()
@@ -75,11 +76,12 @@ def page():
                         status, fully = ui.cover_status(on, x.get("covered", 0), x["line_total"])
                         style = "color:#8A4B00;font-weight:600" if on and not fully else ""
                         note = f"<br><span class='nm-muted'>{t('নোট', 'Note')}: {x['note']}</span>" if x["note"] else ""
-                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}", unsafe_allow_html=True)
+                        cols[0].markdown(f"<span style='{style}'>{ui.qty(x['qty'])} × {x['product_name']}</span>{status}{note}"
+                                         + ui.pay_notes_html(x["id"], pnotes), unsafe_allow_html=True)
                         cols[1].markdown(f"<div style='text-align:right;font-weight:600'>{money(x['line_total'])}</div>"
                                          + ui.unit_price_note(x['qty'], x['price']), unsafe_allow_html=True)
                         state = sv.issue_state(x)
-                        label = {"open": t("⚠ চালু", "⚠ On"), "none": t("বন্ধ", "Off"), "solved": t("✓ শোধ", "✓ Paid")}[state]
+                        label = {"open": t("⚠ চালু", "⚠ On"), "none": t("✓ পেয়েছি", "✓ Paid"), "solved": t("✓ শোধ", "✓ Paid")}[state]
                         b1, b2 = cols[2].columns([1.6, 1]) if state == "open" else (cols[2], None)
                         b1.button(label, key=f"liss_{ {'open': 'on', 'none': 'off', 'solved': 'ok'}[state] }_{x['id']}", width="stretch",
                                   help=t("টাকা পেলে চাপুন — শুধু বাকিটা লেখা হবে", "Tap when paid — only what is due is recorded"),

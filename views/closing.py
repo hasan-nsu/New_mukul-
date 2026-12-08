@@ -9,12 +9,21 @@ from core.ui import t, money
 def page():
     c = ui.ctx()
     ui.flash_show()
-    st.markdown(f"## 🌙 {t('দিন শেষ', 'Day closing')} — {ui.shop_name(c.shop)}")
+    h1, h2 = st.columns([3, 1], vertical_alignment="bottom")
+    h1.markdown(f"## 🌙 {t('দিন শেষ', 'Day closing')} — {ui.shop_name(c.shop)}")
     d = sv.today()
     if c.is_admin:
         picked = st.date_input(t("তারিখ", "Date"), value=_date.fromisoformat(d), key="cl_date")
         d = picked.isoformat()
     s = sv.day_summary(c, d)
+    mi = sv.money_in(c, d)
+
+    def make_pdf(d=d):
+        from core import pdf
+        return pdf.closing_pdf(c, d)
+    h2.download_button(t("📄 দিন শেষের PDF", "📄 Closing PDF"), data=make_pdf, file_name=f"NME-{c.shop}-closing-{d}.pdf",
+                       mime="application/pdf", key=f"cl_pdf_{d}", on_click="ignore", width="stretch",
+                       help=t("এই দিনের ক্যাশ বাক্স, কে কত টাকা দিল, বিক্রি ও খরচ", "Cash box, money received, sales and expenses of this day"))
     if s["drafts"]:
         st.warning(t(f"দিনের বিল এখনো সেভ হয়নি ({ui.qty(s['drafts'])}টি পণ্য খসড়ায়)। আগে **দিনের বিল** পাতায় সেভ করুন।",
                      f"The day bill isn't saved yet ({s['drafts']} items in draft). Save it on the **Day bill** page first."))
@@ -27,15 +36,36 @@ def page():
 
     left, right = st.columns([3, 2], gap="large")
     with left:
-        with st.container(border=True):
-            if s["by_party"]:
-                st.markdown(f"**{t('কার কাছে কত বিক্রি', 'Sales by customer')}**")
+        if s["by_party"]:
+            with st.container(border=True):
+                st.markdown(f"#### 🧾 {t('কার কাছে কত বিক্রি', 'Sales by customer')}")
                 st.dataframe({t("কাকে", "To"): list(s["by_party"]), t("টাকা", "Amount"): [money(v) for v in s["by_party"].values()]},
                              hide_index=True, width="stretch")
+        with st.container(border=True, key="cl_moneyin"):
+            _money_in(mi)
+        with st.container(border=True):
             _cash_box(c, d, s)
     with right:
         with st.container(border=True):
             _expenses(c, d, s)
+
+
+def _money_in(mi):
+    """💰 Who gave money today for dues (old dues, ⚠ items, part payments) — with their comment."""
+    st.markdown(f"#### 💰 {t('আজ কে কত টাকা দিল (বাকির টাকা)', 'Who paid money today (for dues)')}")
+    if not len(mi):
+        st.caption(t("আজ কেউ বাকির টাকা দেয়নি।", "Nobody paid money for dues today."))
+        return
+    for _, r_ in mi.iterrows():
+        what = ui.money_what(r_) if r_["what"] == "পুরনো বাকি / জমা" else f"🧾 {ui.money_what(r_)}"
+        meth = f" · {r_['method']}" if r_["method"] != config.METHODS[0] else ""
+        st.markdown(
+            f"<div class='nm-mrow'><div><b>{r_['who']}</b> <span class='nm-muted'>· {ui.digits(r_['time'])}{meth}</span><br>"
+            f"<span style='color:#0E4D4A;font-size:.9rem'>{what}</span>"
+            + (f"<br><span class='nm-lnote'>💬 {r_['comment']}</span>" if r_["comment"] else "")
+            + f"</div><div class='nm-mamt'>+ {money(r_['amount'])}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='nm-total' style='text-align:right'>{t('মোট', 'Total')}: {money(mi['amount'].sum())}</div>",
+                unsafe_allow_html=True)
 
 
 def _cash_box(c, d, s):
@@ -44,7 +74,7 @@ def _cash_box(c, d, s):
         (t("আগের দিন বাক্সে রেখে যাওয়া", "Left in box yesterday"), s["opening"]),
         (t("+ আজকের বিক্রিতে টাকা পাওয়া (⚠ ছাড়া)", "+ Received from today's sales (without ⚠)"), s["received_sales"]),
         (t("+ পুরনো ⚠ মিটে টাকা পাওয়া", "+ Old ⚠ solved today"), s["solved_today"]),
-        (t("+ ক্রেতার টাকা জমা", "+ Money received from buyers"), s["collected"]),
+        (t("+ ক্রেতার টাকা জমা (উপরে নাম সহ)", "+ Money received from buyers (names above)"), s["collected"]),
         (t("− সাপ্লায়ারকে দেওয়া", "− Paid to suppliers"), s["purchase_paid"] + s["paid_out"]),
         (t("− খরচ", "− Expenses"), s["expenses"]),
     ]

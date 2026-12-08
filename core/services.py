@@ -459,21 +459,36 @@ def _line_party(line: dict) -> dict:
     return {"id": line.get("party_id", ""), "name": line.get("party_name") or NORMAL}
 
 
-def settle_line(ctx: Ctx, line: dict) -> float:
-    """⚠ off: what is still due on this item has been paid now. Returns the amount."""
+AUTO_NOTES = ("— বাকি শোধ", "— আংশিক জমা")
+
+
+def user_note(note) -> str:
+    """The comment someone typed (not the automatic '… — বাকি শোধ' text)."""
+    n = str(note or "").strip()
+    return "" if (not n or n.endswith(AUTO_NOTES)) else n
+
+
+def settle_line(ctx: Ctx, line: dict, note: str = "") -> float:
+    """⚠ off: what is still due on this item has been paid now. Returns the amount.
+    note: optional comment when the money was taken (shown on দিন শেষ and under the item)."""
     left = line_remaining(ctx, line)
     paid_before = covered_by_payments(ctx).get(line["id"], 0.0)
+    note = str(note or "").strip()
     if line.get("date") == today() and paid_before <= 0.5:
         # flagged and cleared on the same day, nothing paid in between:
         # simply not a due any more (its money counts with today's sales)
-        update_line(ctx, line, issue=NO)
+        if note:
+            old = str(line.get("note") or "").strip()
+            update_line(ctx, line, issue=NO, note=(old + " · " if old else "") + "💬 " + note)
+        else:
+            update_line(ctx, line, issue=NO)
         return left
     if left > 0.5:
         ctx.store.append(ctx.shop, "payments", [{
             "id": new_id("T"), "date": today(), "time": now().strftime("%H:%M"), "staff": ctx.staff_name,
             "party_id": line.get("party_id", ""), "party_name": line.get("party_name") or NORMAL,
             "direction": "in", "amount": left, "method": config.METHODS[0],
-            "note": f"{line.get('product_name', '')} — বাকি শোধ", "line_id": line["id"], "source": "settle"}])
+            "note": note or f"{line.get('product_name', '')} — বাকি শোধ", "line_id": line["id"], "source": "settle"}])
     ctx.store.update_row(ctx.shop, "lines", line["id"], {"resolved_on": today(), "updated_by": ctx.staff_name,
                                                          "updated_at": stamp()})
     ctx.log("পেমেন্ট সমস্যা মিটেছে", f"{line.get('date')} {line.get('product_name')} ({line.get('party_name') or NORMAL}): ৳{left:g}")
@@ -777,8 +792,9 @@ def supplier_records(ctx: Ctx, sel: str) -> list[dict]:
 
 
 def save_payment(ctx: Ctx, pay_id: str, party: dict, direction: str, amount: float,
-                 method: str, note: str) -> dict:
-    row = {"id": pay_id, "date": today(), "time": now().strftime("%H:%M"),
+                 method: str, note: str, date: str | None = None) -> dict:
+    """date: only the owner adds money for an earlier date (হিসাবের খাতা)."""
+    row = {"id": pay_id, "date": date or today(), "time": now().strftime("%H:%M"),
            "staff": ctx.staff_name, "party_id": party["id"], "party_name": party["name"],
            "direction": direction, "amount": num(amount), "method": method, "note": note}
     ctx.store.append(ctx.shop, "payments", [row])
@@ -790,6 +806,49 @@ def save_expense(ctx: Ctx, exp_id: str, category: str, amount: float, note: str)
            "staff": ctx.staff_name, "category": category, "amount": num(amount), "note": note}
     ctx.store.append(ctx.shop, "expenses", [row])
     return row
+
+
+def line_notes(ctx: Ctx, shop=None) -> dict:
+    """line id -> comments written when money was taken for that ⚠ item."""
+    pay = payments(ctx, shop)
+    if not len(pay) or "line_id" not in pay:
+        return {}
+    pay = pay[(pay["line_id"].astype(str) != "") & (pay["direction"] == "in")]
+    out = {}
+    for _, r_ in pay.iterrows():
+        n = user_note(r_["note"])
+        if n:
+            out.setdefault(r_["line_id"], []).append(n)
+    return out
+
+
+def money_in(ctx: Ctx, date: str, shop=None) -> pd.DataFrame:
+    """Everyone who gave money on `date` for dues (not today's normal paid sales):
+    time, who, amount, method, what (item or পুরনো বাকি), comment, staff, id (payment id or '')."""
+    shop = shop or ctx.shop
+    cols = ["time", "who", "party_id", "amount", "method", "what", "line_date", "comment", "staff", "id", "source"]
+    pay = payments(ctx, shop)
+    pay = pay[(pay["date"] == date) & (pay["direction"] == "in") & (pay["method"] != config.OPENING)] if len(pay) else pay
+    ln = lines(ctx, shop)
+    by_id = ln.set_index("id") if len(ln) else None
+    rows = []
+    for _, p_ in pay.iterrows():
+        lid = str(p_.get("line_id", "") or "")
+        if lid and by_id is not None and lid in by_id.index:
+            x = by_id.loc[lid]
+            what, ldate = f"{x['product_name']}" + (" — আংশিক" if p_.get("source") == "part" else ""), x["date"]
+        else:
+            what, ldate = "পুরনো বাকি / জমা", ""
+        rows.append([p_["time"], p_["party_name"] or NORMAL, p_["party_id"], num(p_["amount"]), p_["method"], what, ldate,
+                     user_note(p_["note"]), p_["staff"], p_["id"], p_.get("source", "") or "lump"])
+    # older ⚠ items cleared on this date without a payment row (from before payments were written)
+    if len(ln):
+        old = ln[(ln["date"] != date) & (ln["issue"] != YES) & (ln["resolved_on"] == date)]
+        for _, x in old.iterrows():
+            rows.append(["", x["party_name"] or NORMAL, x["party_id"], num(x["line_total"]), config.METHODS[0],
+                         f"{x['product_name']}", x["date"], "", x.get("updated_by", ""), "", "settle"])
+    df = pd.DataFrame(rows, columns=cols)
+    return df.sort_values("time", kind="stable").reset_index(drop=True) if len(df) else df
 
 
 def void(ctx: Ctx, ref_type: str, ref_id: str, reason: str):
@@ -831,7 +890,8 @@ def day_summary(ctx: Ctx, date: str, shop=None) -> dict:
     dl = ln[ln["date"] == date] if len(ln) else ln
     p, pay, ex = (df[df["date"] == date] if len(df) else df for df in (p, pay, ex))
     pay = pay[pay["method"] != config.OPENING] if len(pay) else pay
-    flagged_today = dl[dl["issue"] == YES]["line_total"].sum() if len(dl) else 0.0
+    # still unpaid from today's ⚠ items (paid later today = not a new due any more)
+    flagged_today = with_cover(ctx, dl[dl["issue"] == YES], shop)["remaining"].clip(lower=0).sum() if len(dl) else 0.0
     solved_today = (ln[(ln["date"] != date) & (ln["issue"] != YES) & (ln["resolved_on"] == date)]["line_total"].sum()
                     if len(ln) else 0.0)
     out = {

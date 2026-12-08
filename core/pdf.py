@@ -125,14 +125,11 @@ def _table(pdf, heads, widths, aligns, rows, styles=None, total_row=None):
                 r.cell(val, style=bold)
 
 
-def day_pdf(c: sv.Ctx, d: str) -> bytes:
-    pdf = _new_doc()
+def _top(pdf, c, d: str, subtitle: str):
     shop = ui.shop_name(c.shop)
     made = sv.now().strftime("%d/%m/%Y %H:%M")
     pdf.footer_text = f"{ui.app_name()} · {shop} · {t('বানিয়েছেন', 'Made by')} {c.staff_name} · {ui.digits(made)}"
     pdf.add_page()
-
-    # ---- top: logo, shop, date ----
     try:
         pdf.image(str(LOGO), x=pdf.l_margin, y=11, w=15, h=15)
     except Exception:
@@ -145,7 +142,7 @@ def day_pdf(c: sv.Ctx, d: str) -> bytes:
     pdf.set_xy(pdf.l_margin + 18, 18.5)
     pdf.set_font("bn", "", 10)
     pdf.set_text_color(*MUTED)
-    pdf.cell(100, 6, f"{shop} · {t('হিসাবের খাতা', 'Records')}")
+    pdf.cell(100, 6, f"{shop} · {subtitle}")
     pdf.set_xy(pdf.w - pdf.r_margin - 80, 11)
     pdf.set_font("bn", "B", 13)
     pdf.set_text_color(*INK)
@@ -158,6 +155,37 @@ def day_pdf(c: sv.Ctx, d: str) -> bytes:
     pdf.set_line_width(0.8)
     pdf.line(pdf.l_margin, 29, pdf.w - pdf.r_margin, 29)
     pdf.set_y(33)
+
+
+def _note_line(pdf, text: str):
+    pdf.set_font("bn", "", 10)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 8, text, new_x="LMARGIN", new_y="NEXT")
+
+
+def _money_section(pdf, c, d: str, title: str):
+    """💰 who gave money on this date for dues, with their comment."""
+    mi = sv.money_in(c, d)
+    _section(pdf, title)
+    if not len(mi):
+        _note_line(pdf, t("এই দিনে কেউ বাকির টাকা দেয়নি।", "Nobody paid money for dues on this day."))
+        return
+    rows, styles = [], []
+    for _, r_ in mi.iterrows():
+        what = ui.money_what(r_)
+        rows.append([ui.digits(r_["time"]), str(r_["who"]), what, str(r_["comment"] or ""), str(r_["method"]),
+                     money(r_["amount"])])
+        styles.append([None, FontFace(emphasis="BOLD"), FontFace(color=TEAL), FontFace(color=(91, 74, 0)), FontFace(color=MUTED),
+                       FontFace(color=GREEN, emphasis="BOLD")])
+    _table(pdf, [t("সময়", "Time"), t("কে দিল", "Who"), t("কিসের টাকা", "For"), t("মন্তব্য", "Comment"),
+                 t("কীভাবে", "How"), t("টাকা", "Amount")],
+           (13, 34, 50, 47, 16, 26), ("CENTER", "LEFT", "LEFT", "LEFT", "LEFT", "RIGHT"), rows, styles,
+           ["", t("মোট", "Total"), "", "", "", money(mi["amount"].sum())])
+
+
+def day_pdf(c: sv.Ctx, d: str) -> bytes:
+    pdf = _new_doc()
+    _top(pdf, c, d, t("হিসাবের খাতা", "Records"))
 
     # ---- numbers ----
     lines = sv.with_cover(c, sv.day_lines(c, d))
@@ -218,6 +246,8 @@ def day_pdf(c: sv.Ctx, d: str) -> bytes:
                [[None, None, FontFace(emphasis="BOLD"), FontFace(color=RED, emphasis="BOLD") if g.due > 0.5 else None]
                 for _, g in by.iterrows()])
 
+    _money_section(pdf, c, d, t("টাকা জমা (বাকির টাকা)", "Money received (for dues)"))
+
     # ---- stock in ----
     p, items = sv.purchases(c)
     p = p[p["date"] == d] if len(p) else p
@@ -244,4 +274,65 @@ def day_pdf(c: sv.Ctx, d: str) -> bytes:
                [[str(e.get("category", "")), str(e.get("note", "") or ""), money(e["amount"])] for _, e in ex.iterrows()],
                total_row=[t("মোট", "Total"), "", money(ex["amount"].sum())])
 
+    return bytes(pdf.output())
+
+
+def closing_pdf(c: sv.Ctx, d: str) -> bytes:
+    """🌙 দিন শেষ of one date: numbers, who paid, cash box, closing count, sales by customer, expenses."""
+    pdf = _new_doc()
+    _top(pdf, c, d, t("দিন শেষের হিসাব", "Day closing"))
+    s = sv.day_summary(c, d)
+    _boxes(pdf, [
+        (t("আজকের বিক্রি", "Sales"), money(s["sales_total"]), TEAL),
+        (t("নতুন বাকি", "New dues"), money(s["due_created"]), RED),
+        (t("বাকি আদায়", "Dues collected"), money(s["collected"] + s["solved_today"]), GREEN),
+        (t("খরচ", "Expenses"), money(s["expenses"]), (138, 75, 0)),
+        (t("বাক্সে থাকার কথা", "Should be in box"), money(s["expected"]), INK),
+    ])
+
+    _section(pdf, t("ক্যাশ বাক্সের হিসাব", "Cash box"))
+    cash = [
+        (t("আগের দিন বাক্সে রেখে যাওয়া", "Left in box yesterday"), s["opening"]),
+        (t("+ আজকের বিক্রিতে টাকা পাওয়া (বাকি ছাড়া)", "+ Received from today's sales (not due)"), s["received_sales"]),
+        (t("+ পুরনো বাকি পণ্য মিটে টাকা পাওয়া", "+ Old due items solved today"), s["solved_today"]),
+        (t("+ ক্রেতার টাকা জমা (নিচে নাম সহ)", "+ Money received from buyers (names below)"), s["collected"]),
+        (t("− সাপ্লায়ারকে দেওয়া", "− Paid to suppliers"), s["purchase_paid"] + s["paid_out"]),
+        (t("− খরচ", "− Expenses"), s["expenses"]),
+    ]
+    _table(pdf, [t("হিসাব", "Item"), t("টাকা", "Amount")], (140, 46), ("LEFT", "RIGHT"),
+           [[a, money(v)] for a, v in cash], None,
+           [t("বাক্সে থাকার কথা", "Should be in box"), money(s["expected"])])
+
+    prev = sv.closing_for(c, d)
+    if prev:
+        diff = sv.num(prev["difference"])
+        col = GREEN if abs(diff) < 1 else RED
+        pdf.ln(2)
+        rows = [[t("গুনে পাওয়া", "Counted"), money(prev["counted"])],
+                [t("পার্থক্য", "Difference"), t("মিলে গেছে", "Matches") if abs(diff) < 1 else
+                 (t(f"কম আছে {money(-diff)}", f"Short by {money(-diff)}") if diff < 0 else t(f"বেশি আছে {money(diff)}", f"Extra {money(diff)}"))],
+                [t("কালকের জন্য বাক্সে রাখা", "Left in box for tomorrow"), money(prev["left_in_box"])],
+                [t("দিন শেষ করেছেন", "Closed by"), str(prev.get("staff", ""))]]
+        if str(prev.get("note", "") or "").strip():
+            rows.append([t("নোট", "Note"), str(prev["note"])])
+        _table(pdf, [t("দিন শেষ", "Closing"), ""], (140, 46), ("LEFT", "RIGHT"), rows,
+               [[None, None], [None, FontFace(color=col, emphasis="BOLD")], [None, None], [None, None]] + ([[None, None]] if len(rows) > 4 else []))
+    else:
+        _note_line(pdf, t("এই দিন এখনো দিন শেষ করা হয়নি (বাক্স গোনা হয়নি)।", "This day has not been closed yet (box not counted)."))
+
+    _money_section(pdf, c, d, t("আজ কে কত টাকা দিল (বাকির টাকা)", "Who paid money today (for dues)"))
+
+    if s["by_party"]:
+        _section(pdf, t("কার কাছে কত বিক্রি", "Sales by customer"))
+        _table(pdf, [t("কাকে", "To"), t("টাকা", "Amount")], (140, 46), ("LEFT", "RIGHT"),
+               [[k, money(v)] for k, v in s["by_party"].items()], None,
+               [t("মোট", "Total"), money(s["sales_total"])])
+
+    ex = s.get("expense_rows")
+    if ex is not None and len(ex):
+        _section(pdf, t("খরচ", "Expenses"))
+        _table(pdf, [t("কিসের খরচ", "What for"), t("নোট", "Note"), t("টাকা", "Amount")], (60, 90, 36),
+               ("LEFT", "LEFT", "RIGHT"),
+               [[str(e.get("category", "")), str(e.get("note", "") or ""), money(e["amount"])] for _, e in ex.iterrows()],
+               None, [t("মোট", "Total"), "", money(ex["amount"].sum())])
     return bytes(pdf.output())

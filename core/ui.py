@@ -191,10 +191,10 @@ div.stButton > button[kind="primary"]:hover {background:#0B3F3C;}
 .nm-low {color:#C62828; font-weight:700; font-size:.92rem;}
 [class*="st-key-iss_"] button {width:2.6rem; min-height:2.5rem; padding:0;}
 [class*="st-key-iss_on_"] button {background:#FFF1D6 !important; border:1.5px solid #E07A00 !important; color:#B85C00 !important;}
-[class*="st-key-iss_off_"] button {color:#9AA8A6 !important;}
+[class*="st-key-iss_off_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important; font-weight:700;}
 [class*="st-key-iss_ok_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important; font-weight:700;}
 [class*="st-key-liss_on_"] button {background:#FFF1D6 !important; border:1.5px solid #E07A00 !important; color:#B85C00 !important;}
-[class*="st-key-liss_off_"] button {background:#fff !important; border:1.5px solid #DCE6E4 !important; color:#5B6B69 !important;}
+[class*="st-key-liss_off_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important;}
 [class*="st-key-liss_ok_"] button {background:#E8F5EE !important; border:1.5px solid #9FD0B3 !important; color:#14663F !important;}
 [class*="st-key-part_"] button {background:#E2F0EB !important; border:1.5px solid #B9D8CC !important;}
 [class*="st-key-rm_"] button {background:#FDECEA !important; border:0 !important; color:#B3261E !important; width:2.6rem; min-height:2.5rem; padding:0;}
@@ -209,7 +209,20 @@ li[role="option"][aria-selected="true"], li[role="option"]:hover {outline:2px so
 @keyframes nmPulse {50%{box-shadow:0 0 0 6px rgba(211,47,47,.25)}}
 [class*="st-key-pb"] button p {white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
 [class*="st-key-pr_"] button {display:none !important;}
-[class*="st-key-qt_"] button {display:none !important;}
+/* quantity: one box, small ▲ ▼ inside on the right */
+[class*="st-key-qt_"] [data-baseweb="input"] > div:last-child, [class*="st-key-qt_"] [data-testid="stNumberInputContainer"] > div:last-child {
+  display:flex !important; flex-direction:column !important; width:1.7rem; min-width:1.7rem; height:100%; padding:0 !important;
+  border-left:1px solid #E3EAE8; overflow:hidden;}
+[class*="st-key-qt_"] button[data-testid="stNumberInputStepUp"], [class*="st-key-qt_"] button[data-testid="stNumberInputStepDown"] {
+  flex:1 1 50%; width:100% !important; min-height:0 !important; height:auto !important; padding:0 !important; margin:0 !important;
+  border:0 !important; border-radius:0 !important; background:#F1F5F4 !important; color:#0E4D4A !important; display:grid !important; place-items:center;}
+[class*="st-key-qt_"] button[data-testid="stNumberInputStepUp"] {order:1; border-bottom:1px solid #E3EAE8 !important;}
+[class*="st-key-qt_"] button[data-testid="stNumberInputStepDown"] {order:2;}
+[class*="st-key-qt_"] button[data-testid^="stNumberInputStep"] svg {display:none !important;}
+[class*="st-key-qt_"] button[data-testid="stNumberInputStepUp"]::before {content:"▲"; font-size:.6rem; line-height:1;}
+[class*="st-key-qt_"] button[data-testid="stNumberInputStepDown"]::before {content:"▼"; font-size:.6rem; line-height:1;}
+[class*="st-key-qt_"] button[data-testid^="stNumberInputStep"]:hover {background:#DCEFE6 !important;}
+[class*="st-key-qt_"] button[data-testid^="stNumberInputStep"]:disabled {opacity:.35;}
 [class*="st-key-qt_"] input {text-align:center; font-weight:700; font-size:1.15rem; padding:0 2px;}
 [class*="st-key-pr_"] input {font-size:1.1rem; font-weight:700;}
 [class*="st-key-who_"] button {justify-content:space-between;}
@@ -217,7 +230,12 @@ li[role="option"][aria-selected="true"], li[role="option"]:hover {outline:2px so
 [class*="st-key-line_"] {background:#fff !important; border:1px solid #DCE8E4 !important; border-radius:14px !important;
   box-shadow:0 1px 2px rgba(14,77,74,.05), 0 4px 14px rgba(14,77,74,.05); padding:.85rem 1rem .8rem 1.05rem !important; gap:.6rem !important;}
 [class*="st-key-line_"]:hover {box-shadow:0 2px 4px rgba(14,77,74,.07), 0 8px 22px rgba(14,77,74,.09);}
-.nm-lhead {display:flex; justify-content:space-between; align-items:center; gap:12px; padding:2px 2px 0; line-height:1.6;}
+.nm-lhead {display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:2px 2px 4px; line-height:1.7;}
+.nm-lhead > div:first-child {display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;}
+.nm-lhead .nm-pill {margin:0;}
+.nm-lnote {font-size:.84rem; color:#5B4A00; background:#FFF8DC; border:1px solid #F1E2A6; border-radius:8px; padding:1px 8px; display:inline-block;}
+[class*="st-key-line_"] [data-testid="stMarkdownContainer"] {margin-bottom:0 !important;}
+[class*="st-key-line_"] [data-testid="stElementContainer"]:has(.nm-lhead) {margin-bottom:.15rem;}
 .nm-ltot {font-weight:700; font-size:1.2rem; color:#0E4D4A; white-space:nowrap; font-variant-numeric:tabular-nums;}
 .nm-ltot-0 {color:#A9B7B4; font-weight:600;}
 [class*="st-key-line_"] input {background:#F6FAF8 !important;}
@@ -228,7 +246,6 @@ li[role="option"][aria-selected="true"], li[role="option"]:hover {outline:2px so
 [class*="st-key-line_"] [class*="st-key-qt_"] input {background:#fff !important;}
 [class*="st-key-line_"] div.stButton > button {min-height:2.5rem;}
 [class*="st-key-line_"] [class*="st-key-iss_"] button, [class*="st-key-line_"] [class*="st-key-rm_"] button {width:2.7rem !important; min-width:2.7rem;}
-[class*="st-key-iss_off_"] button {background:#fff !important; border:1.5px solid #E3EAE8 !important;}
 .nm-title {color:#16302E;}
 .nm-pill {display:inline-block; font-size:.8rem; font-weight:600; border-radius:8px; padding:1px 9px; margin:2px 0 2px 4px;
   border:1px solid; white-space:nowrap; vertical-align:middle; line-height:1.55;}
@@ -281,6 +298,10 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVert
 /* "who bought what" cards */
 [class*="st-key-sumcard_"] {border-left:4px solid #1b7f4b !important;}
 [class*="st-key-sumcard_"][class*="_due"] {border-left-color:#B3261E !important;}
+/* money received rows (দিন শেষ) */
+.nm-mrow {display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:8px 10px; margin:6px 0;
+  background:#fff; border:1px solid #DCE8E4; border-left:4px solid #1b7f4b; border-radius:10px;}
+.nm-mamt {font-weight:700; color:#14663F; white-space:nowrap; font-size:1.05rem;}
 /* empty pages */
 .nm-empty {text-align:center; padding:42px 12px; color:#5B6B69;}
 .nm-empty .nm-empty-ic {width:64px; height:64px; margin:0 auto 10px; border-radius:50%; background:#E2F0EB;
@@ -554,13 +575,12 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
         tot_cls = "nm-ltot" if line_total > 0 else "nm-ltot nm-ltot-0"
         st.markdown(f"<div class='nm-lhead'><div>{badge(cat)} <span class='nm-title'>{title}</span>{who_html}{sub_html}</div>"
                     f"<div class='{tot_cls}'>{money(line_total)}</div></div>", unsafe_allow_html=True)
-        n, qm, qv, qp, pr, cbtn, d = st.columns([4.0, 0.62, 0.95, 0.62, 2.0, 0.72, 0.72],
-                                                vertical_alignment="center", gap="small")
+        n, qv, pr, cbtn, d = st.columns([4.0, 1.45, 2.0, 0.72, 0.72], vertical_alignment="center", gap="small")
         if show_issue:
             kname = {"open": "on", "none": "off", "solved": "ok"}[state]
-            cbtn.button("✓" if state == "solved" else "⚠", key=f"iss_{kname}_{lid}",
+            cbtn.button("⚠" if state == "open" else "✓", key=f"iss_{kname}_{lid}",
                         help={"open": t("টাকা পেলে চাপুন", "Tap when the money is paid"),
-                              "none": t("টাকা দেয়নি / পেমেন্ট সমস্যা", "Not paid / payment problem"),
+                              "none": t("✓ টাকা পেয়েছি — না পেলে চাপুন (⚠)", "✓ Paid — tap if not paid (⚠)"),
                               "solved": t("শোধ হয়েছে — ভুল হলে চাপুন", "Paid — tap if this was a mistake")}[state],
                         on_click=on_issue, args=(not issue,))
         d.button("✕", key=f"rm_{lid}", help=t("সরান", "Remove"), on_click=on_remove, disabled=not editable)
@@ -580,11 +600,8 @@ def line_row(lid: str, cat: str, title: str, who: str, qty_v, price_v, note_v, i
 
         def typed_qty():
             set_qty(st.session_state.get(qk) or 1)
-        cur = int(sv.num(qty_v)) or 1
-        qm.button("−", key=f"qm_{lid}", on_click=set_qty, args=(max(1, cur - 1),), disabled=not editable, width="stretch")
         qv.number_input("qty", min_value=1, step=1, key=qk, label_visibility="collapsed", on_change=typed_qty,
-                        disabled=not editable)
-        qp.button("+", key=f"qp_{lid}", on_click=set_qty, args=(cur + 1,), disabled=not editable, width="stretch")
+                        disabled=not editable, help=None)
         pv = int(sv.num(price_v)) if sv.num(price_v) > 0 else None
 
         def price_changed():
@@ -643,6 +660,18 @@ def cover_status(issue: bool, covered: float, total: float):
     return part + f" <span class='nm-pill nm-pill-due'>{t('বাকি', 'Due')} {money(total - covered)}</span>", False
 
 
+def money_what(row) -> str:
+    """What a payment was for: 'পুরনো বাকি / জমা' or 'item (date sold)'."""
+    if row["what"] == "পুরনো বাকি / জমা":
+        return t("পুরনো বাকি / জমা", "Old dues / payment")
+    return f"{row['what']} ({date_label(row['line_date'])})" if row.get("line_date") else str(row["what"])
+
+
+def pay_notes_html(line_id: str, notes: dict) -> str:
+    """💬 comments written when money was taken for this item (shown under the item)."""
+    return "".join(f"<br><span class='nm-lnote'>💬 {n}</span>" for n in notes.get(line_id, []))
+
+
 def unit_price_note(qty_v, price_v) -> str:
     """'৩ × ৳৪,৫০০' under the total when more than one was sold."""
     return (f"<div class='nm-muted' style='text-align:right;font-size:.8rem'>{qty(qty_v)} × {money(price_v)}</div>"
@@ -681,15 +710,19 @@ def _issue_dialog(mode: str, line: dict):
                     f"{t('পেয়েছেন?', 'received?')}</div>", unsafe_allow_html=True)
         st.caption(t("হ্যাঁ চাপলে শুধু এই বাকি টাকাটা আজ পাওয়া হিসেবে লেখা হবে।",
                      "Yes records only this remaining amount as received today."))
+        note = st.text_input(t("💬 কিছু লিখুন বা 🎤 বলুন (ঐচ্ছিক)", "💬 Type or 🎤 say something (optional)"),
+                             key="dlg_settle_note", placeholder=t("যেমন: বিকাশে দিল", "e.g. paid by bKash"))
         a, b = st.columns(2)
         if a.button(t("✅ হ্যাঁ, পেয়েছি", "✅ Yes, received"), type="primary", width="stretch", key="dlg_yes"):
             try:
-                amt = sv.settle_line(c, line)
+                amt = sv.settle_line(c, line, note)
+                st.session_state.pop("dlg_settle_note", None)
                 flash("ok", t(f"✅ শোধ হয়েছে — {who}: {money(amt)}", f"✅ Paid — {who}: {money(amt)}"))
             except Exception:
                 flash("err", t("❌ সেভ হয়নি — আবার চেষ্টা করুন।", "❌ Not saved — try again."))
             st.rerun()
         if b.button(t("না", "No"), width="stretch", key="dlg_no"):
+            st.session_state.pop("dlg_settle_note", None)
             st.rerun()
     elif mode == "reopen":
         sp = sv.settle_payments(c, line["id"])
@@ -715,13 +748,16 @@ def _issue_dialog(mode: str, line: dict):
         st.markdown(t(f"এখনো বাকি: **{money(left)}**", f"Still due: **{money(left)}**"))
         amt = st.number_input(t("কত টাকা দিল?", "How much was paid?"), min_value=0, max_value=int(left) if left else 0,
                               step=100, value=None, key="dlg_part_amt", placeholder=t("টাকা", "Amount"))
-        note = st.text_input(t("নোট (ঐচ্ছিক)", "Note (optional)"), key="dlg_part_note")
+        note = st.text_input(t("💬 কিছু লিখুন বা 🎤 বলুন (ঐচ্ছিক)", "💬 Type or 🎤 say something (optional)"),
+                             key="dlg_part_note", placeholder=t("যেমন: বাকি ১০০০ কাল দেবে", "e.g. rest tomorrow"))
         if st.button(t("💰 টাকা জমা সেভ করুন", "💰 Save payment"), type="primary", width="stretch", key="dlg_part_save"):
             if not amt:
                 st.error(t("টাকার পরিমাণ লিখুন।", "Enter an amount."))
             else:
                 try:
                     sv.part_pay_line(c, line, amt, note)
+                    for k in ("dlg_part_amt", "dlg_part_note"):
+                        st.session_state.pop(k, None)
                     rest = left - amt
                     flash("ok", t(f"✅ জমা হয়েছে {money(amt)} — বাকি {money(rest)}", f"✅ Saved {money(amt)} — {money(rest)} left"))
                 except Exception:
